@@ -7,9 +7,12 @@ namespace Xm\SymfonyBundle\Tests\DependencyInjection;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Xm\SymfonyBundle\Command\MaintenanceCommand;
 use Xm\SymfonyBundle\DependencyInjection\XmSymfonyExtension;
+use Xm\SymfonyBundle\EventListener\ScheduledJobLogListener;
+use Xm\SymfonyBundle\EventListener\WorkerLogListener;
 use Xm\SymfonyBundle\EventSubscriber\MaintenanceSubscriber;
 use Xm\SymfonyBundle\EventSubscriber\MaintenanceWorkerSubscriber;
 use Xm\SymfonyBundle\EventSubscriber\SessionExpirySubscriber;
+use Xm\SymfonyBundle\Infrastructure\Logger\ScheduledJobLogHandler;
 use Xm\SymfonyBundle\Infrastructure\Sentry\TokenScrubber;
 use Xm\SymfonyBundle\Infrastructure\Service\MaintenanceGate;
 use Xm\SymfonyBundle\Infrastructure\Service\MaintenanceMode;
@@ -112,6 +115,16 @@ class XmSymfonyExtensionTest extends BaseTestCase
         $this->assertInstanceOf(TokenScrubber::class, $scrubber);
         $this->assertSame('/activate/[Filtered]', $scrubber->scrub('/activate/abc'));
         $this->assertSame('/login-link?hash=[Filtered]', $scrubber->scrub('/login-link?hash=abc'));
+    }
+
+    public function testWorkerAndSchedulerLoggingRegistered(): void
+    {
+        $container = $this->load([]);
+
+        $this->assertTrue($container->hasDefinition(WorkerLogListener::class));
+        $this->assertTrue($container->getDefinition(WorkerLogListener::class)->isAutoconfigured());
+        $this->assertTrue($container->hasDefinition(ScheduledJobLogListener::class));
+        $this->assertTrue($container->hasDefinition(ScheduledJobLogHandler::class));
     }
 
     private function load(array $config): ContainerBuilder

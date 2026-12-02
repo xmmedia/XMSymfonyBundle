@@ -65,6 +65,7 @@
     "symfony/debug-pack": "^1.0.0",
     "symfony/maker-bundle": "^1.0",
     "symfony/phpunit-bridge": "^7.3 || ^8.0",
+    "symfony/scheduler": "^7.3 || ^8.0",
     "symfony/webpack-encore-bundle": "^2.0",
     "symfony/yaml": "^7.3 || ^8.0"
   },
@@ -97,5 +98,9 @@
       "type": "vcs",
       "url": "https://github.com/xmmedia/event-store-symfony-bundle"
     }
-  ]
+  ],
+  "suggest": {
+    "symfony/scheduler": "To log each scheduled job's runs to its own file (ScheduledJobLogListener)",
+    "symfony/monolog-bundle": "For the worker & scheduled job logs (the worker & scheduler channels)"
+  }
 }

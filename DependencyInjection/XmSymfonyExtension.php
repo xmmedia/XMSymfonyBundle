@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Xm\SymfonyBundle\DependencyInjection;
 
 use Doctrine\Migrations\Version\Comparator;
+use Monolog\Handler\AbstractProcessingHandler;
 use Sentry\Event;
 use Symfony\Bundle\MakerBundle\MakerBundle;
 use Symfony\Component\Config\FileLocator;
@@ -14,10 +15,14 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\DependencyInjection\Extension\Extension;
 use Symfony\Component\DependencyInjection\Loader\YamlFileLoader;
 use Symfony\Component\DependencyInjection\Reference;
+use Symfony\Component\Scheduler\Event\PreRunEvent;
 use Xm\SymfonyBundle\Command\MaintenanceCommand;
+use Xm\SymfonyBundle\EventListener\ScheduledJobLogListener;
+use Xm\SymfonyBundle\EventListener\WorkerLogListener;
 use Xm\SymfonyBundle\EventSubscriber\MaintenanceSubscriber;
 use Xm\SymfonyBundle\EventSubscriber\MaintenanceWorkerSubscriber;
 use Xm\SymfonyBundle\EventSubscriber\SessionExpirySubscriber;
+use Xm\SymfonyBundle\Infrastructure\Logger\ScheduledJobLogHandler;
 use Xm\SymfonyBundle\Infrastructure\Sentry\TokenScrubber;
 use Xm\SymfonyBundle\Infrastructure\Service\MaintenanceGate;
 use Xm\SymfonyBundle\Infrastructure\Service\MaintenanceMode;
@@ -61,6 +66,22 @@ class XmSymfonyExtension extends Extension
         // maker-bundle is usually a dev dependency, so it's missing from a --no-dev install
         if (class_exists(MakerBundle::class)) {
             $container->register(AggregateRootMaker::class)
+                ->setAutowired(true)
+                ->setAutoconfigured(true);
+        }
+
+        // logs the Messenger workers starting, stopping & handling messages to the worker channel
+        $container->register(WorkerLogListener::class)
+            ->setAutowired(true)
+            ->setAutoconfigured(true);
+
+        // writes each scheduled job's runs to its own file, so only with Monolog & the Scheduler
+        if (class_exists(AbstractProcessingHandler::class)) {
+            $container->register(ScheduledJobLogHandler::class)
+                ->setAutowired(true);
+        }
+        if (class_exists(PreRunEvent::class)) {
+            $container->register(ScheduledJobLogListener::class)
                 ->setAutowired(true)
                 ->setAutoconfigured(true);
         }
