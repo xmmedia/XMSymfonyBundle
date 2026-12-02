@@ -22,7 +22,7 @@ class <?= $class_name; ?> implements ReadModelProjection
                     array $state,
                     Event\<?= $model; ?>WasAdded $event,
                 ): void {
-                    /** @var <?= $model; ?>ReadModel $readModel */
+                    /** @var <?= $read_model_class_short; ?> $readModel */
                     /** @var ReadModelProjector $this */
                     $readModel = $this->readModel();
                     $readModel->stack(
@@ -38,7 +38,7 @@ class <?= $class_name; ?> implements ReadModelProjection
                     array $state,
                     Event\<?= $model; ?>WasChanged $event,
                 ): void {
-                    /** @var <?= $model; ?>ReadModel $readModel */
+                    /** @var <?= $read_model_class_short; ?> $readModel */
                     /** @var ReadModelProjector $this */
                     $readModel = $this->readModel();
                     $readModel->stack(
@@ -54,7 +54,7 @@ class <?= $class_name; ?> implements ReadModelProjection
                     array $state,
                     Event\<?= $model; ?>WasDeleted $event,
                 ): void {
-                    /** @var <?= $model; ?>ReadModel $readModel */
+                    /** @var <?= $read_model_class_short; ?> $readModel */
                     /** @var ReadModelProjector $this */
                     $readModel = $this->readModel();
                     $readModel->stack('remove', $event->aggregateId());

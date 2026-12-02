@@ -9,6 +9,9 @@ use Xm\SymfonyBundle\Util\FiltersInterface;
 
 class <?= $class_name; ?> extends FilterQueryBuilder
 {
+<?php if (\PHP_VERSION_ID >= 80500): ?>
+    #[\Override]
+<?php endif; ?>
     protected string $order = '<?= $projection_name_first_letter; ?>.<?= $name_field; ?> ASC';
 
     #[\Override]

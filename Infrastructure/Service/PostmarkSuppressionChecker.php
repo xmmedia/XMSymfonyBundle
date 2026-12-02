@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Xm\SymfonyBundle\Infrastructure\Service;
 
 use Carbon\CarbonImmutable;
-use JetBrains\PhpStorm\ArrayShape;
 use Postmark\Models\Suppressions\PostmarkSuppression;
 use Postmark\PostmarkClient;
 use Xm\SymfonyBundle\Model\Email;
@@ -27,13 +26,6 @@ final class PostmarkSuppressionChecker implements EmailSuppressionCheckerInterfa
      *
      * @return EmailSuppressionResult
      */
-    #[ArrayShape([
-        'suppressed'  => 'bool',
-        'reason'      => 'null|string',
-        'reasonHuman' => 'null|string',
-        'dateAdded'   => CarbonImmutable::class.'|null',
-        'espUrl'      => 'null|string',
-    ])]
     #[\Override]
     public function check(Email $email): array
     {

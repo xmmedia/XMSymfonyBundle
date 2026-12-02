@@ -13,6 +13,13 @@ use Xm\SymfonyBundle\EventSourcing\InMemoryEventStore;
 
 trait AggregateRepositoryFactory
 {
+    /**
+     * @template T of AggregateRepository
+     *
+     * @param class-string<T> $repositoryClass
+     *
+     * @return T
+     */
     private function getRepository(
         string $repositoryClass,
         string $aggregateRootClass,

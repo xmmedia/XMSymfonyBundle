@@ -18,11 +18,13 @@ final class Version<?= date('Ymd'); ?><?= $migration_number; ?> extends Abstract
         return 'Create <?= $stream_name; ?> event stream, then run projection.';
     }
 
+    #[\Override]
     public function up(Schema $schema): void
     {
         // noop
     }
 
+    #[\Override]
     public function postUp(Schema $schema): void
     {
         $this->createEventStream('<?= $stream_name; ?>');

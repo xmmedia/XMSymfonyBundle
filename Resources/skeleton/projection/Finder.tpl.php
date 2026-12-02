@@ -10,15 +10,14 @@ use <?= $not_found_class; ?>;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\LockMode;
 use Doctrine\Persistence\ManagerRegistry;
-use JetBrains\PhpStorm\ArrayShape;
 
 /**
  * @extends ServiceEntityRepository<\<?= $entity_class; ?>>
  *
  * @method <?= $entity_class_short; ?>|null find(<?= $id_class_short; ?> $id, LockMode|int|null $lockMode = null, int|null $lockVersion = null)
- * @method <?= $entity_class_short; ?>|null findOneBy(array $criteria, array $orderBy = null)
+ * @method <?= $entity_class_short; ?>|null findOneBy(array<string, mixed> $criteria, array<string, string>|null $orderBy = null)
  * @method <?= $entity_class_short; ?>[] findAll()
- * @method <?= $entity_class_short; ?>[] findBy(array $criteria, array $orderBy = null, int|null $limit = null, int|null $offset = null)
+ * @method <?= $entity_class_short; ?>[] findBy(array<string, mixed> $criteria, array<string, string>|null $orderBy = null, int|null $limit = null, int|null $offset = null)
  */
 class <?= $class_name; ?> extends ServiceEntityRepository
 {
@@ -53,7 +52,6 @@ class <?= $class_name; ?> extends ServiceEntityRepository
     /**
      * @return <?= $entity_class_short; ?>[]
      */
-    #[ArrayShape([<?= $entity_class_short; ?>::class])]
     public function findByFilters(<?= $filters_class_short; ?> $filters): array
     {
         $rsm = $this->createResultSetMappingBuilder('<?= $projection_name_first_letter; ?>');

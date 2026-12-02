@@ -12,7 +12,6 @@ use <?= $name_class; ?>;
 <?php } else { ?>
 use <?= $id_class; ?>;
 <?php } ?>
-use JetBrains\PhpStorm\ArrayShape;
 use Overblog\GraphQLBundle\Definition\Resolver\MutationInterface;
 use Symfony\Component\Messenger\MessageBusInterface;
 
@@ -32,7 +31,6 @@ final readonly class <?= $class_name; ?> implements MutationInterface
      *
      * @return array{<?= $entity; ?>: <?= $entity_class_short; ?>|null}
      */
-    #[ArrayShape(['<?= $entity; ?>' => <?= $entity_class_short; ?>::class.'|null'])]
     public function __invoke(array $<?= $model_lower; ?>): array
     {
         $this->commandBus->dispatch(
@@ -49,7 +47,6 @@ final readonly class <?= $class_name; ?> implements MutationInterface
     /**
      * @return array{success: bool}
      */
-    #[ArrayShape(['success' => 'bool'])]
     public function __invoke(<?= $id_class_short; ?> $<?= $id_property; ?>): array
     {
         $this->commandBus->dispatch(

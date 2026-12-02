@@ -14,6 +14,9 @@ final readonly class <?= $class_name; ?> implements QueryInterface
     {
     }
 
+    /**
+     * @param array<string, mixed>|null $filters
+     */
     public function __invoke(?array $filters): int
     {
         return $this-><?= $entity_finder_property; ?>->countByFilters(<?= $filters_class_short; ?>::fromArray($filters));

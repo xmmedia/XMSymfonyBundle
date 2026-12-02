@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Xm\SymfonyBundle\Infrastructure\GraphQl\Query;
 
-use Carbon\CarbonImmutable;
-use JetBrains\PhpStorm\ArrayShape;
 use Overblog\GraphQLBundle\Definition\Resolver\QueryInterface;
 use Xm\SymfonyBundle\Infrastructure\Service\EmailSuppressionCheckerInterface;
 use Xm\SymfonyBundle\Model\Email;
@@ -22,13 +20,6 @@ final readonly class EmailSuppressionQuery implements QueryInterface
     /**
      * @return EmailSuppressionResult
      */
-    #[ArrayShape([
-        'suppressed'  => 'bool',
-        'reason'      => 'null|string',
-        'reasonHuman' => 'null|string',
-        'dateAdded'   => CarbonImmutable::class.'|null',
-        'espUrl'      => 'null|string',
-    ])]
     public function __invoke(string $email): array
     {
         return $this->suppressionChecker->check(Email::fromString($email));

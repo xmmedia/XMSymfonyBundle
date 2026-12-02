@@ -30,11 +30,17 @@ EOT;
         $this->connection->executeQuery($sql);
     }
 
+    /**
+     * @param array<string, mixed> $data
+     */
     protected function insert(array $data): void
     {
         $this->connection->insert(self::TABLE, $data, self::TYPES);
     }
 
+    /**
+     * @param array<string, mixed> $data
+     */
     protected function update(string $<?= $id_property; ?>, array $data): void
     {
         $this->connection->update(self::TABLE, $data, ['<?= $id_field; ?>' => $<?= $id_property; ?>], self::TYPES);

@@ -6,7 +6,6 @@ namespace Xm\SymfonyBundle\Model;
 
 use Egulias\EmailValidator\EmailValidator;
 use Egulias\EmailValidator\Validation\NoRFCWarningsValidation;
-use JetBrains\PhpStorm\ArrayShape;
 use Webmozart\Assert\Assert;
 use Xm\SymfonyBundle\Util\StringUtil;
 
@@ -100,7 +99,6 @@ final readonly class Email implements ValueObject, \Stringable
     /**
      * @return array{email: string, name: string|null}
      */
-    #[ArrayShape(['email' => 'string', 'name' => 'null|string'])]
     public function toArray(): array
     {
         return [

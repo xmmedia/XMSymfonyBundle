@@ -36,6 +36,9 @@ class <?= $class_name; ?> extends ScalarType implements AliasedInterface
         throw new Error('Cannot represent value as UUID: '.Utils::printSafe($value));
     }
 
+    /**
+     * @return string[]
+     */
     #[\Override]
     public static function getAliases(): array
     {
