@@ -96,6 +96,22 @@ final class WorkerLogListenerTest extends BaseTestCase
         $this->assertTrue($this->handler->hasWarningRecords());
     }
 
+    public function testLogsTheWorkersProcessId(): void
+    {
+        $worker = new Worker(['async' => \Mockery::mock(ReceiverInterface::class)], \Mockery::mock(MessageBusInterface::class));
+        $envelope = new Envelope(new \stdClass());
+
+        $this->listener()->started(new WorkerStartedEvent($worker));
+        $this->listener()->handled(new WorkerMessageHandledEvent($envelope, 'async'));
+        $this->listener()->failed(new WorkerMessageFailedEvent($envelope, 'async', new \RuntimeException()));
+        $this->listener()->stopped(new WorkerStoppedEvent($worker));
+
+        $this->assertSame(
+            array_fill(0, 4, getmypid()),
+            array_map(static fn ($record): int => $record->context['process_id'], $this->handler->getRecords()),
+        );
+    }
+
     private function listener(): WorkerLogListener
     {
         return new WorkerLogListener(new Logger('worker', [$this->handler]));

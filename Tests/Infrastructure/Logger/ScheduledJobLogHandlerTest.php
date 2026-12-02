@@ -43,7 +43,7 @@ class ScheduledJobLogHandlerTest extends BaseTestCase
         $handler->handle($this->record($secondMessage, 'cache-prune'));
 
         $first = file_get_contents($this->logsDir.'/scheduler.report-send.log');
-        $this->assertStringContainsString('INFO: '.$firstMessage, $first);
+        $this->assertStringContainsString(\sprintf('INFO (pid %d): %s', getmypid(), $firstMessage), $first);
         $this->assertStringNotContainsString($secondMessage, $first);
         $this->assertStringContainsString(
             $secondMessage,
@@ -108,7 +108,7 @@ class ScheduledJobLogHandlerTest extends BaseTestCase
         $handler->handle(new LogRecord(CarbonImmutable::now(), 'scheduler', Level::Error, $message));
 
         $this->assertStringContainsString(
-            'ERROR: '.$message,
+            \sprintf('ERROR (pid %d): %s', getmypid(), $message),
             file_get_contents($this->logsDir.'/scheduler.unknown.log'),
         );
         $this->assertSame($this->logsDir.'/scheduler.unknown.log', $handler->path('../'));

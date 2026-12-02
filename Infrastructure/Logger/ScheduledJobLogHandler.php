@@ -9,12 +9,14 @@ use Monolog\Formatter\LineFormatter;
 use Monolog\Handler\AbstractProcessingHandler;
 use Monolog\Level;
 use Monolog\LogRecord;
+use Monolog\Processor\ProcessIdProcessor;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
  * Writes each scheduled job's records to var/log/scheduler.<job>.log, from the record's "job" context (see
  * ScheduledJobLogListener), so a new job gets its own file without config. The file's opened for each record, so
- * the project's logrotate rotates it like the other logs.
+ * the project's logrotate rotates it like the other logs. Each line has the worker's process ID, as messenger.log
+ * does (WorkerLogListener), so a run can be matched with the worker that ran it.
  */
 final class ScheduledJobLogHandler extends AbstractProcessingHandler
 {
@@ -27,6 +29,8 @@ final class ScheduledJobLogHandler extends AbstractProcessingHandler
         bool $bubble = true,
     ) {
         parent::__construct($level, $bubble);
+
+        $this->pushProcessor(new ProcessIdProcessor());
     }
 
     public function path(string $job): string
@@ -58,6 +62,10 @@ final class ScheduledJobLogHandler extends AbstractProcessingHandler
     #[\Override]
     protected function getDefaultFormatter(): FormatterInterface
     {
-        return new LineFormatter("[%datetime%] %level_name%: %message%\n", 'Y-m-d H:i:s T', true);
+        return new LineFormatter(
+            "[%datetime%] %level_name% (pid %extra.process_id%): %message%\n",
+            'Y-m-d H:i:s T',
+            true,
+        );
     }
 }

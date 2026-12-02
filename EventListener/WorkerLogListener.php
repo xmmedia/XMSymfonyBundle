@@ -33,7 +33,7 @@ final readonly class WorkerLogListener
         $this->logger->info(\sprintf(
             'Worker started: %s',
             implode(', ', $event->getWorker()->getMetadata()->getTransportNames()),
-        ));
+        ), self::context());
     }
 
     #[AsEventListener(WorkerStoppedEvent::class)]
@@ -42,7 +42,7 @@ final readonly class WorkerLogListener
         $this->logger->info(\sprintf(
             'Worker stopped: %s',
             implode(', ', $event->getWorker()->getMetadata()->getTransportNames()),
-        ));
+        ), self::context());
     }
 
     #[AsEventListener(WorkerMessageHandledEvent::class)]
@@ -52,7 +52,7 @@ final readonly class WorkerLogListener
             'Handled %s from %s',
             self::describe($event->getEnvelope()),
             $event->getReceiverName(),
-        ));
+        ), self::context());
     }
 
     /**
@@ -73,7 +73,18 @@ final readonly class WorkerLogListener
             $event->getReceiverName(),
             $event->willRetry() ? 'will retry' : 'not retried',
             $error->getMessage(),
-        ));
+        ), self::context());
+    }
+
+    /**
+     * The worker's process ID, so the lines of workers running at the same time can be told apart, & matched with the
+     * scheduled jobs' logs (ScheduledJobLogHandler).
+     *
+     * @return array{process_id: int|false}
+     */
+    private static function context(): array
+    {
+        return ['process_id' => getmypid()];
     }
 
     /**
