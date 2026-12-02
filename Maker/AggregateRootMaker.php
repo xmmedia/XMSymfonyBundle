@@ -688,7 +688,7 @@ class AggregateRootMaker extends AbstractMaker
                 Str::asSnakeCase($arLowerName),
             ),
             \sprintf(
-                '    Or with Lando: <info>lando console event-store:event-stream:create %s</info>',
+                '    Or with DDEV: <info>ddev console event-store:event-stream:create %s</info>',
                 Str::asSnakeCase($arLowerName),
             ),
             '- Run projection once (optional):',
@@ -697,7 +697,7 @@ class AggregateRootMaker extends AbstractMaker
                 $projectionName,
             ),
             \sprintf(
-                '    Or with Lando: <info>lando console app:projection:run %s -o</info>',
+                '    Or with DDEV: <info>ddev console app:projection:run %s -o</info>',
                 $projectionName,
             ),
             '- Add ID class to <info>App\\DataFixtures\\Faker\\Provider\\UuidFakerProvider</info> (for tests)',
@@ -709,7 +709,7 @@ class AggregateRootMaker extends AbstractMaker
             '- Update permissions in GraphQL config',
             '- Update GraphQL schema:',
             '    <info>bin/console app:graphql:dump-schema <username - optional></info>',
-            '    Or with Lando: <info>lando console app:graphql:dump-schema <username - optional></info>',
+            '    Or with DDEV: <info>ddev console app:graphql:dump-schema <username - optional></info>',
             '- Run code checks and tests',
         ]);
     }
