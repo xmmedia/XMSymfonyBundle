@@ -41,6 +41,13 @@ class ProjectionRunner
     ): void {
         $this->projectionName = $projectionName;
 
+        // Prooph sleeps (100ms by default) when a pass handles no events, so a projection that's kept running doesn't
+        // poll the event store in a tight loop. A run that isn't kept running stops after that pass, so the sleep only
+        // delays the caller, & holds the projection's lock, so others wait to run it. A sleep that's passed is kept
+        if (!$keepRunning) {
+            $readModelProjectionOptions += [ReadModelProjector::OPTION_SLEEP => 0];
+        }
+
         $this->configure($projectionName, $readModelProjectionOptions);
 
         try {

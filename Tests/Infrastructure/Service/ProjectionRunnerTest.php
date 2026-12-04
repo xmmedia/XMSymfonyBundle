@@ -31,6 +31,67 @@ class ProjectionRunnerTest extends BaseTestCase
     }
 
     /**
+     * A run that isn't kept running stops once it's caught up, so it doesn't sleep after its last pass.
+     */
+    public function testRunDoesntSleep(): void
+    {
+        $projector = \Mockery::mock(ReadModelProjector::class);
+        $projector->shouldReceive('run')
+            ->once()
+            ->with(false);
+
+        $this->runner($projector, [ProjectionStatus::IDLE()], expectedOptions: [ReadModelProjector::OPTION_SLEEP => 0])
+            ->run(self::PROJECTION);
+    }
+
+    public function testRunKeepsTheOptionsPassed(): void
+    {
+        $projector = \Mockery::mock(ReadModelProjector::class);
+        $projector->shouldReceive('run')
+            ->once()
+            ->with(false);
+
+        $options = [
+            ReadModelProjector::OPTION_SLEEP              => 5000,
+            ReadModelProjector::OPTION_PERSIST_BLOCK_SIZE => 10,
+        ];
+
+        $this->runner($projector, [ProjectionStatus::IDLE()], expectedOptions: $options)
+            ->run(self::PROJECTION, false, $options);
+    }
+
+    public function testRunAddsNoSleepToTheOtherOptions(): void
+    {
+        $projector = \Mockery::mock(ReadModelProjector::class);
+        $projector->shouldReceive('run')
+            ->once()
+            ->with(false);
+
+        $this->runner(
+            $projector,
+            [ProjectionStatus::IDLE()],
+            expectedOptions: [
+                ReadModelProjector::OPTION_PERSIST_BLOCK_SIZE => 10,
+                ReadModelProjector::OPTION_SLEEP              => 0,
+            ],
+        )->run(self::PROJECTION, false, [ReadModelProjector::OPTION_PERSIST_BLOCK_SIZE => 10]);
+    }
+
+    /**
+     * A projection that's kept running sleeps between passes (Prooph's default), so it doesn't poll in a tight loop.
+     */
+    public function testRunKeptRunningSleeps(): void
+    {
+        $projector = \Mockery::mock(ReadModelProjector::class);
+        $projector->shouldReceive('run')
+            ->once()
+            ->with(true);
+
+        $this->runner($projector, [ProjectionStatus::IDLE()], expectedOptions: [])
+            ->run(self::PROJECTION, true);
+    }
+
+    /**
      * The projection status is read from the status column, but the lock is
      * acquired on the locked_until column, so another process can acquire the
      * lock after the status has been read as idle. The run must be retried,
@@ -190,17 +251,22 @@ class ProjectionRunnerTest extends BaseTestCase
     }
 
     /**
-     * @param array<ProjectionStatus|\Throwable> $statuses returned, in order, by fetchProjectionStatus()
+     * @param array<ProjectionStatus|\Throwable> $statuses        returned, in order, by fetchProjectionStatus()
+     * @param array<string, mixed>|null          $expectedOptions the projection's options, when they're checked
      */
     private function runner(
         ReadModelProjector $projector,
         array $statuses,
         int $maxAttempts = ProjectionRunner::DEFAULT_MAX_ATTEMPTS,
+        ?array $expectedOptions = null,
     ): ProjectionRunner {
         $projectionManager = \Mockery::mock(ProjectionManager::class);
-        $projectionManager->shouldReceive('createReadModelProjection')
+        $expectation = $projectionManager->shouldReceive('createReadModelProjection')
             ->once()
             ->andReturn($projector);
+        if (null !== $expectedOptions) {
+            $expectation->with(self::PROJECTION, \Mockery::type(ReadModel::class), $expectedOptions);
+        }
 
         foreach ($statuses as $status) {
             $expectation = $projectionManager->shouldReceive('fetchProjectionStatus')
