@@ -222,6 +222,17 @@ EOT;
             return;
         }
 
+        // The write lock is released as soon as the events are inserted. In a transaction the store didn't start, they
+        // aren't committed yet, so a later append could commit a higher `no` first & a projection would skip these.
+        if (!$this->duringCreate && $this->connection->inTransaction()) {
+            throw new \LogicException(\sprintf(
+                'Events can\'t be appended to "%s" in a transaction the event store didn\'t start. They could be '
+                .'committed after events appended later, & projections that have already read past them would never '
+                .'apply them. Append them outside the transaction.',
+                $streamName,
+            ));
+        }
+
         $countEntries = iterator_count($streamEvents);
         $columnNames = $this->persistenceStrategy->columnNames();
 

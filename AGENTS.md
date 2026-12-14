@@ -61,6 +61,12 @@ This bundle implements event sourcing using Prooph Event Store:
 6. Projection updates read model (Doctrine entity)
 7. GraphQL Query reads from Doctrine entity
 
+**No outer transactions around appends**: `MySqlEventStore::appendTo()` throws a `LogicException` if the connection is
+already in a transaction it didn't start. Its write lock (`GET_LOCK`) is released straight after the insert, so in an
+outer transaction a later append could commit a higher `no` first, & a projection would move past the uncommitted
+events & never come back for them. To allow outer transactions, the lock would have to be held until the outer commit
+(eg released from a DBAL middleware's `commit()`/`rollBack()`), not just the guard removed.
+
 ### Directory Structure
 
 - `Model/` - Value Objects (Email, PhoneNumber, Address, etc.) and base classes (Entity, ValueObject, UuidId)
