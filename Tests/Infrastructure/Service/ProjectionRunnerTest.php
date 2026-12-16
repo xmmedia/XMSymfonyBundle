@@ -91,6 +91,43 @@ class ProjectionRunnerTest extends BaseTestCase
             ->run(self::PROJECTION, true);
     }
 
+    public function testRunKeepsTheLockTimeoutPassed(): void
+    {
+        $projector = \Mockery::mock(ReadModelProjector::class);
+        $projector->shouldReceive('run')
+            ->once()
+            ->with(false);
+
+        $options = [ReadModelProjector::OPTION_LOCK_TIMEOUT_MS => 5000];
+
+        $this->runner($projector, [ProjectionStatus::IDLE()], expectedOptions: $options + [ReadModelProjector::OPTION_SLEEP => 0])
+            ->run(self::PROJECTION, false, $options);
+    }
+
+    public function testConfigureSetsTheLockTimeout(): void
+    {
+        $projector = \Mockery::mock(ReadModelProjector::class);
+
+        $runner = $this->runner(
+            $projector,
+            [],
+            expectedOptions: [ReadModelProjector::OPTION_LOCK_TIMEOUT_MS => 2000],
+            lockTimeoutMs: 2000,
+        );
+
+        $this->assertSame($projector, $runner->configure(self::PROJECTION));
+    }
+
+    /**
+     * A killed process holds the lock until it expires, so a run started then must keep retrying until it has.
+     */
+    public function testRetriesOutlastTheLockTimeout(): void
+    {
+        $retryFor = (ProjectionRunner::DEFAULT_MAX_ATTEMPTS - 1) * ProjectionRunner::DEFAULT_RETRY_DELAY;
+
+        $this->assertGreaterThan(ProjectionRunner::DEFAULT_LOCK_TIMEOUT_MS * 1000, $retryFor);
+    }
+
     /**
      * The projection status is read from the status column, but the lock is
      * acquired on the locked_until column, so another process can acquire the
@@ -114,15 +151,58 @@ class ProjectionRunnerTest extends BaseTestCase
             ->run(self::PROJECTION);
     }
 
-    public function testRunRetriesWhenNotIdle(): void
+    /**
+     * Prooph leaves the status "running" when its process is killed or a handler throws, so the lock decides.
+     */
+    public function testRunWhenLeftRunning(): void
     {
         $projector = \Mockery::mock(ReadModelProjector::class);
         $projector->shouldReceive('run')
             ->once()
             ->with(false);
 
+        $this->runner($projector, [ProjectionStatus::RUNNING()])
+            ->run(self::PROJECTION);
+    }
+
+    public function testRunRetriesWhenRunningByAnotherProcess(): void
+    {
+        $projector = \Mockery::mock(ReadModelProjector::class);
+        $projector->shouldReceive('run')
+            ->once()
+            ->with(false)
+            ->andThrow(new RuntimeException('Another projection process is already running'))
+            ->ordered();
+        $projector->shouldReceive('run')
+            ->once()
+            ->with(false)
+            ->ordered();
+
         $this->runner($projector, [ProjectionStatus::RUNNING(), ProjectionStatus::IDLE()])
             ->run(self::PROJECTION);
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('waitedOnStatusProvider')]
+    public function testRunWaitsOnStatus(ProjectionStatus $status): void
+    {
+        $projector = \Mockery::mock(ReadModelProjector::class);
+        $projector->shouldReceive('run')
+            ->once()
+            ->with(false);
+
+        $this->runner($projector, [$status, ProjectionStatus::IDLE()])
+            ->run(self::PROJECTION);
+    }
+
+    /**
+     * The process that's running the projection acts on these, & Prooph acts on them before taking the lock.
+     */
+    public static function waitedOnStatusProvider(): \Generator
+    {
+        yield 'stopping' => [ProjectionStatus::STOPPING()];
+        yield 'resetting' => [ProjectionStatus::RESETTING()];
+        yield 'deleting' => [ProjectionStatus::DELETING()];
+        yield 'deleting incl emitted events' => [ProjectionStatus::DELETING_INCL_EMITTED_EVENTS()];
     }
 
     public function testRunThrowsWhenLockNeverAcquired(): void
@@ -145,20 +225,20 @@ class ProjectionRunnerTest extends BaseTestCase
         $runner->run(self::PROJECTION);
     }
 
-    public function testRunThrowsWhenNeverIdle(): void
+    public function testRunThrowsWhenStatusNeverChanges(): void
     {
         $projector = \Mockery::mock(ReadModelProjector::class);
         $projector->shouldNotReceive('run');
 
         $runner = $this->runner(
             $projector,
-            array_fill(0, 3, ProjectionStatus::RUNNING()),
+            array_fill(0, 3, ProjectionStatus::STOPPING()),
             3,
         );
 
         $this->expectException(\RuntimeException::class);
         $this->expectExceptionMessageIsOrContains(
-            'Projection "fake_projection" could not be run. It\'s state is "running". Attempted 3 times.',
+            'Projection "fake_projection" could not be run. It\'s state is "stopping". Attempted 3 times.',
         );
 
         $runner->run(self::PROJECTION);
@@ -252,19 +332,22 @@ class ProjectionRunnerTest extends BaseTestCase
 
     /**
      * @param array<ProjectionStatus|\Throwable> $statuses        returned, in order, by fetchProjectionStatus()
-     * @param array<string, mixed>|null          $expectedOptions the projection's options, when they're checked
+     * @param array<string, mixed>|null          $expectedOptions the projection's options, when they're checked,
+     *                                                            with the lock timeout added when it's not given
      */
     private function runner(
         ReadModelProjector $projector,
         array $statuses,
         int $maxAttempts = ProjectionRunner::DEFAULT_MAX_ATTEMPTS,
         ?array $expectedOptions = null,
+        int $lockTimeoutMs = ProjectionRunner::DEFAULT_LOCK_TIMEOUT_MS,
     ): ProjectionRunner {
         $projectionManager = \Mockery::mock(ProjectionManager::class);
         $expectation = $projectionManager->shouldReceive('createReadModelProjection')
             ->once()
             ->andReturn($projector);
         if (null !== $expectedOptions) {
+            $expectedOptions += [ReadModelProjector::OPTION_LOCK_TIMEOUT_MS => $lockTimeoutMs];
             $expectation->with(self::PROJECTION, \Mockery::type(ReadModel::class), $expectedOptions);
         }
 
@@ -295,6 +378,7 @@ class ProjectionRunnerTest extends BaseTestCase
             maxAttempts: $maxAttempts,
             // don't slow the tests down with the delay between attempts
             retryDelay: 0,
+            lockTimeoutMs: $lockTimeoutMs,
         );
     }
 

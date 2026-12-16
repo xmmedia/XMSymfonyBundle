@@ -61,6 +61,23 @@ This bundle implements event sourcing using Prooph Event Store:
 6. Projection updates read model (Doctrine entity)
 7. GraphQL Query reads from Doctrine entity
 
+**Running projections** (`Infrastructure/Service/ProjectionRunner.php`): the lock (`locked_until`), not the status,
+decides who runs a projection. Prooph leaves the status `running` when its process is killed, a handler throws, or one
+kept running is stopped, so `run()` runs it when it's `idle` or `running` & retries while another process holds the
+lock. It waits on `stopping`/`resetting`/`deleting`, which are for the running process, or for the next
+`app:projection:run` when none is (eg after `event-store:projection:stop` on an idle projection, `run()` throws until
+then): Prooph acts on them before taking the lock, so the middleware doing it could delete or reset a projection while
+another process is running it. `configure()` sets a 20 second lock timeout (`DEFAULT_LOCK_TIMEOUT_MS`), which covers
+the middleware & `app:projection:run`, but not Prooph's own `event-store:projection:run`. Prooph's default is 1 second,
+& the lock's only renewed after each pass & each persist (every 1,000 events), so a persist block that takes longer
+than the timeout loses its lock & a second process runs it at the same time: lower `OPTION_PERSIST_BLOCK_SIZE` for a
+slow projection. Keep the timeout shorter than the time `run()` retries for (max attempts × retry delay, 25 seconds),
+so a run started while a killed process's lock is still held runs once it expires, instead of throwing. When a run
+handles a `stopping` status, Prooph saves the position (renewing the lock) & sets it `idle` without releasing the lock,
+so runs wait up to the timeout after it. A projection kept running by another process (`app:projection:run` without
+`-o`) always holds the lock, so the middleware's runs of it throw after their retries (the kept running process still
+projects the events).
+
 **No outer transactions around appends**: `MySqlEventStore::appendTo()` throws a `LogicException` if the connection is
 already in a transaction it didn't start. Its write lock (`GET_LOCK`) is released straight after the insert, so in an
 outer transaction a later append could commit a higher `no` first, & a projection would move past the uncommitted

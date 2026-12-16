@@ -17,6 +17,25 @@ class ProjectionRunner
     public const DEFAULT_MAX_ATTEMPTS = 50;
     /** 1/2 second */
     public const DEFAULT_RETRY_DELAY = 500000;
+    /**
+     * 20 seconds. Prooph's default is 1 second, but it only renews the lock after each pass & each persist (every
+     * 1,000 events by default, OPTION_PERSIST_BLOCK_SIZE), so a block that takes longer than this loses its lock &
+     * another process can run the projection at the same time: for a slow projection, lower its persist block size.
+     * A process that's killed holds the lock until it expires, so it's shorter than the time run() retries for
+     * (max attempts × retry delay), so a run started then still runs once it's expired, instead of throwing.
+     */
+    public const DEFAULT_LOCK_TIMEOUT_MS = 20000;
+    /**
+     * Requests for the process that's running the projection, or the next app:projection:run when none is. Prooph acts
+     * on them before taking the lock, & without running the projection, so they're waited on: run here, a delete
+     * could drop the read model while another process is running it, & a stop would return without projecting.
+     */
+    private const array WAITED_ON_STATUSES = [
+        ProjectionStatus::STOPPING,
+        ProjectionStatus::RESETTING,
+        ProjectionStatus::DELETING,
+        ProjectionStatus::DELETING_INCL_EMITTED_EVENTS,
+    ];
 
     private string $projectionName;
     private ProjectionManager $projectionManager;
@@ -31,6 +50,7 @@ class ProjectionRunner
         private readonly int $maxAttempts = self::DEFAULT_MAX_ATTEMPTS,
         // in microseconds
         private readonly int $retryDelay = self::DEFAULT_RETRY_DELAY,
+        private readonly int $lockTimeoutMs = self::DEFAULT_LOCK_TIMEOUT_MS,
     ) {
     }
 
@@ -61,15 +81,15 @@ class ProjectionRunner
                 $state = $this->state();
                 ++$attempts;
 
-                if ($state->is(ProjectionStatus::IDLE())) {
+                // The lock (locked_until) decides who runs it, not the status: Prooph leaves it "running" when its
+                // process is killed or a handler throws, & when one kept running is stopped, so "running" doesn't
+                // mean a process is. If one is, it holds the lock & taking it fails, so it's retried
+                if (!\in_array($state->getValue(), self::WAITED_ON_STATUSES, true)) {
                     try {
                         $this->projector->run($keepRunning);
                         $ranSuccessfully = true;
                     } catch (\Prooph\EventStore\Exception\RuntimeException $e) {
-                        // the status is only checked against the status column,
-                        // while the lock is acquired on the locked_until column,
-                        // so another process can acquire the lock between the two:
-                        // retry until the projection can be run
+                        // another process holds the lock: retry until it's done
                         if ($attempts >= $this->maxAttempts || 'Another projection process is already running' !== $e->getMessage()) {
                             throw $e;
                         }
@@ -103,6 +123,7 @@ class ProjectionRunner
         array $readModelProjectionOptions = [],
     ): ReadModelProjector {
         $this->projectionName = $projectionName;
+        $readModelProjectionOptions += [ReadModelProjector::OPTION_LOCK_TIMEOUT_MS => $this->lockTimeoutMs];
 
         if (!$this->projectionManagerForProjectionsLocator->has($this->projectionName)) {
             throw new \RuntimeException(\sprintf('ProjectionManager for "%s" not found', $this->projectionName));
