@@ -35,6 +35,18 @@ class CodedUserErrorTest extends BaseTestCase
         $this->assertSame(['code' => $code], $formatted['extensions']);
     }
 
+    public function testTooManyRequestsSendsRetryAfter(): void
+    {
+        $message = $this->faker()->sentence();
+        $retryAfter = $this->faker()->numberBetween(1, 900);
+
+        $exception = new TooManyRequestsError($message, retryAfter: $retryAfter);
+
+        $formatted = FormattedError::createFromException(new Error($message, previous: $exception));
+
+        $this->assertSame(['code' => 'TOO_MANY_REQUESTS', 'retryAfter' => $retryAfter], $formatted['extensions']);
+    }
+
     public static function errorProvider(): \Generator
     {
         yield 'not found' => [NotFoundError::class, 'NOT_FOUND'];
