@@ -13,6 +13,7 @@ use Symfony\Component\DependencyInjection\ChildDefinition;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\DependencyInjection\Extension\Extension;
+use Symfony\Component\DependencyInjection\Extension\PrependExtensionInterface;
 use Symfony\Component\DependencyInjection\Loader\YamlFileLoader;
 use Symfony\Component\DependencyInjection\Reference;
 use Symfony\Component\Scheduler\Event\PreRunEvent;
@@ -29,10 +30,37 @@ use Xm\SymfonyBundle\Infrastructure\Service\MaintenanceMode;
 use Xm\SymfonyBundle\Infrastructure\Service\MaintenancePage;
 use Xm\SymfonyBundle\Maker\AggregateRootMaker;
 use Xm\SymfonyBundle\Migrations\VersionComparator;
+use Xm\SymfonyBundle\Security\CurrentPasswordChecker;
 use Xm\SymfonyBundle\Security\SessionExpiry;
 
-class XmSymfonyExtension extends Extension
+class XmSymfonyExtension extends Extension implements PrependExtensionInterface
 {
+    public const string PASSWORD_CHECK_LIMITER = 'password_check';
+
+    /**
+     * Adds the password_check rate limiter to the framework's config.
+     */
+    #[\Override]
+    public function prepend(ContainerBuilder $container): void
+    {
+        $config = $this->processConfiguration(
+            new Configuration(),
+            $container->getExtensionConfig($this->getAlias()),
+        );
+        $container->prependExtensionConfig('framework', [
+            'rate_limiter' => [
+                self::PASSWORD_CHECK_LIMITER => [
+                    'policy'     => 'sliding_window',
+                    'limit'      => $config['password_check']['limit'],
+                    'interval'   => $config['password_check']['interval'],
+                    // not auto, which is no lock when there's no lock.factory: requests sent at the same time could
+                    // then all read the same count & get through
+                    'lock_factory' => 'lock.factory',
+                ],
+            ],
+        ]);
+    }
+
     #[\Override]
     public function load(array $configs, ContainerBuilder $container): void
     {
@@ -62,6 +90,8 @@ class XmSymfonyExtension extends Extension
         if ($config['sentry_scrubber']['enabled']) {
             $this->loadSentryScrubber($config['sentry_scrubber'], $container);
         }
+
+        $this->loadPasswordCheck($container);
 
         // maker-bundle is usually a dev dependency, so it's missing from a --no-dev install
         if (class_exists(MakerBundle::class)) {
@@ -133,6 +163,13 @@ class XmSymfonyExtension extends Extension
 
         $container->register(TokenScrubber::class)
             ->setArguments([$config['paths'], $config['query_params'], $config['patterns']]);
+    }
+
+    private function loadPasswordCheck(ContainerBuilder $container): void
+    {
+        $container->register(CurrentPasswordChecker::class)
+            ->setAutowired(true)
+            ->setArgument('$passwordCheckLimiter', new Reference('limiter.'.self::PASSWORD_CHECK_LIMITER));
     }
 
     private function loadSessionExpiry(ContainerBuilder $container): void

@@ -26,6 +26,7 @@ final class Configuration implements ConfigurationInterface
                 ->append($this->addSessionExpirySection())
                 ->append($this->addMaintenanceSection())
                 ->append($this->addSentryScrubberSection())
+                ->append($this->addPasswordCheckSection())
             ->end();
 
         return $treeBuilder;
@@ -168,5 +169,54 @@ final class Configuration implements ConfigurationInterface
             ->end();
 
         return $scrubberNode;
+    }
+
+    private function addPasswordCheckSection(): NodeDefinition
+    {
+        $treeBuilder = new TreeBuilder('password_check');
+        $passwordCheckNode = $treeBuilder->getRootNode();
+
+        $passwordCheckNode
+            ->info(
+                'Limits wrong current passwords per user (Xm\\SymfonyBundle\\Security\\CurrentPasswordChecker),'
+                .' with the framework\'s password_check rate limiter. Always on: the code that checks a current'
+                .' password needs it.',
+            )
+            ->addDefaultsIfNotSet()
+            ->children()
+                ->integerNode('limit')->defaultValue(10)->min(1)->end()
+                ->scalarNode('interval')
+                    ->info('A relative time of at least a second, eg "15 minutes".')
+                    ->defaultValue('15 minutes')
+                    ->cannotBeEmpty()
+                    // checked here, as the framework only parses it when the limiter's first used (a 500)
+                    ->validate()
+                        ->ifTrue(static fn (mixed $interval): bool => !self::isInterval($interval))
+                        ->thenInvalid('%s isn\'t a relative time of at least a second, eg "15 minutes".')
+                    ->end()
+                ->end()
+            ->end();
+
+        return $passwordCheckNode;
+    }
+
+    /**
+     * Whether the rate limiter can read it as an interval (as RateLimiterFactory does) & it's at least a second.
+     */
+    private static function isInterval(mixed $interval): bool
+    {
+        if (!\is_string($interval)) {
+            return false;
+        }
+
+        $start = new \DateTimeImmutable('@0');
+
+        try {
+            $end = @$start->modify('+'.$interval);
+        } catch (\DateMalformedStringException) {
+            return false;
+        }
+
+        return false !== $end && $end->getTimestamp() - $start->getTimestamp() >= 1;
     }
 }

@@ -18,6 +18,7 @@ use Xm\SymfonyBundle\Infrastructure\Service\MaintenanceGate;
 use Xm\SymfonyBundle\Infrastructure\Service\MaintenanceMode;
 use Xm\SymfonyBundle\Infrastructure\Service\MaintenancePage;
 use Xm\SymfonyBundle\Maker\AggregateRootMaker;
+use Xm\SymfonyBundle\Security\CurrentPasswordChecker;
 use Xm\SymfonyBundle\Security\SessionExpiry;
 use Xm\SymfonyBundle\Test\BaseTestCase;
 
@@ -125,6 +126,39 @@ class XmSymfonyExtensionTest extends BaseTestCase
         $this->assertTrue($container->getDefinition(WorkerLogListener::class)->isAutoconfigured());
         $this->assertTrue($container->hasDefinition(ScheduledJobLogListener::class));
         $this->assertTrue($container->hasDefinition(ScheduledJobLogHandler::class));
+    }
+
+    public function testPasswordCheckRegisteredByDefault(): void
+    {
+        $container = $this->load([]);
+
+        $checker = $container->getDefinition(CurrentPasswordChecker::class);
+        $this->assertTrue($checker->isAutowired());
+        $this->assertSame('limiter.password_check', (string) $checker->getArgument('$passwordCheckLimiter'));
+    }
+
+    public function testPasswordCheckAddsTheRateLimiter(): void
+    {
+        $container = new ContainerBuilder();
+        $container->prependExtensionConfig('xm_symfony', ['password_check' => ['limit' => 3]]);
+
+        (new XmSymfonyExtension())->prepend($container);
+
+        $this->assertSame(
+            [
+                [
+                    'rate_limiter' => [
+                        'password_check' => [
+                            'policy'       => 'sliding_window',
+                            'limit'        => 3,
+                            'interval'     => '15 minutes',
+                            'lock_factory' => 'lock.factory',
+                        ],
+                    ],
+                ],
+            ],
+            $container->getExtensionConfig('framework'),
+        );
     }
 
     private function load(array $config): ContainerBuilder

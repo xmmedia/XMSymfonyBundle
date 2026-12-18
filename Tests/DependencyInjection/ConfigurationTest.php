@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Xm\SymfonyBundle\Tests\DependencyInjection;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
 use Symfony\Component\Config\Definition\Processor;
 use Xm\SymfonyBundle\DependencyInjection\Configuration;
@@ -23,6 +24,71 @@ class ConfigurationTest extends BaseTestCase
             ['enabled' => false],
             $this->process(['session_expiry' => ['enabled' => false]])['session_expiry'],
         );
+    }
+
+    public function testPasswordCheckDefaults(): void
+    {
+        $this->assertSame(
+            [
+                'limit'    => 10,
+                'interval' => '15 minutes',
+            ],
+            $this->process([])['password_check'],
+        );
+    }
+
+    public function testPasswordCheckLimitMustBePositive(): void
+    {
+        $this->expectException(InvalidConfigurationException::class);
+
+        $this->process(['password_check' => ['limit' => 0]]);
+    }
+
+    #[DataProvider('validIntervals')]
+    public function testPasswordCheckTakesARelativeTime(string $interval): void
+    {
+        $this->assertSame($interval, $this->process(['password_check' => ['interval' => $interval]])['password_check']['interval']);
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function validIntervals(): iterable
+    {
+        yield 'minutes' => ['15 minutes'];
+        yield 'an hour' => ['1 hour'];
+        yield 'a second' => ['1 second'];
+    }
+
+    /**
+     * The framework only reads the interval when the limiter's first used, so a bad one would boot & deploy, then 500.
+     */
+    #[DataProvider('invalidIntervals')]
+    public function testPasswordCheckRejectsAnIntervalTheLimiterCantUse(mixed $interval): void
+    {
+        $this->expectException(InvalidConfigurationException::class);
+
+        $this->process(['password_check' => ['interval' => $interval]]);
+    }
+
+    /**
+     * @return iterable<string, array{mixed}>
+     */
+    public static function invalidIntervals(): iterable
+    {
+        yield 'a typo' => ['15 minuets'];
+        yield 'a bare number' => ['900'];
+        yield 'zero' => ['0 seconds'];
+        yield 'negative' => ['-5 minutes'];
+        yield 'an ISO duration' => ['PT15M'];
+        yield 'not a string' => [900];
+    }
+
+    public function testPasswordCheckCannotBeDisabled(): void
+    {
+        $this->expectException(InvalidConfigurationException::class);
+
+        $this->process(['password_check' => false]);
     }
 
     public function testMaintenanceEnabledByDefault(): void
