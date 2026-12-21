@@ -162,7 +162,12 @@ class XmSymfonyExtension extends Extension implements PrependExtensionInterface
         }
 
         $container->register(TokenScrubber::class)
-            ->setArguments([$config['paths'], $config['query_params'], $config['patterns']]);
+            ->setArguments([
+                $config['paths'],
+                $config['query_params'],
+                $config['patterns'],
+                array_values(array_unique($config['body_keys'])),
+            ]);
     }
 
     private function loadPasswordCheck(ContainerBuilder $container): void

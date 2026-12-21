@@ -166,6 +166,15 @@ final class Configuration implements ConfigurationInterface
                         ->end()
                     ->end()
                 ->end()
+                ->arrayNode('body_keys')
+                    ->info(
+                        'Fields in the request body (form fields & JSON at any depth, eg GraphQL variables) whose'
+                        .' values are replaced with [Filtered], matched by the whole name, ignoring case. Sentry'
+                        .' already filters names containing password, auth, token, key, secret etc, so only list'
+                        .' the others, eg a two-factor "code".',
+                    )
+                    ->scalarPrototype()->cannotBeEmpty()->end()
+                ->end()
             ->end();
 
         return $scrubberNode;

@@ -144,6 +144,55 @@ class TokenScrubberTest extends BaseTestCase
         $this->assertSame('api_key: [Filtered]', $scrubber->scrub('api_key: '.$this->token()));
     }
 
+    public function testScrubsTheBodysKeys(): void
+    {
+        $scrubber = new TokenScrubber(bodyKeys: ['code', 'Credential']);
+        $event = Event::createEvent();
+        $event->setRequest(['data' => [
+            'query'     => 'mutation',
+            'variables' => ['CODE' => $this->token(), 'input' => ['credential' => '{}', 'name' => 'Phone']],
+            'codes'     => 'kept',
+        ]]);
+
+        $this->assertSame(
+            [
+                'query'     => 'mutation',
+                'variables' => ['CODE' => '[Filtered]', 'input' => ['credential' => '[Filtered]', 'name' => 'Phone']],
+                'codes'     => 'kept',
+            ],
+            $scrubber($event)->getRequest()['data'],
+        );
+    }
+
+    public function testScrubsTheBodysKeysInAJsonString(): void
+    {
+        $scrubber = new TokenScrubber(bodyKeys: ['code']);
+        $event = Event::createEvent();
+        $event->setRequest(['data' => json_encode(['variables' => ['code' => $this->token(), 'url' => '/a/b']])]);
+
+        $this->assertSame(
+            '{"variables":{"code":"[Filtered]","url":"/a/b"}}',
+            $scrubber($event)->getRequest()['data'],
+        );
+    }
+
+    public function testLeavesABodyThatIsntJsonAlone(): void
+    {
+        $scrubber = new TokenScrubber(bodyKeys: ['code']);
+        $event = Event::createEvent();
+        $event->setRequest(['data' => 'code=123']);
+
+        $this->assertSame('code=123', $scrubber($event)->getRequest()['data']);
+    }
+
+    public function testScrubsTokensInTheBody(): void
+    {
+        $event = Event::createEvent();
+        $event->setRequest(['data' => ['next' => '/activate/'.$this->token()]]);
+
+        $this->assertSame(['next' => '/activate/[Filtered]'], $this->scrubber()($event)->getRequest()['data']);
+    }
+
     public function testDoesNothingWithoutConfig(): void
     {
         $value = '/activate/'.$this->token();

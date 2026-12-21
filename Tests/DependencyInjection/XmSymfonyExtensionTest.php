@@ -108,7 +108,9 @@ class XmSymfonyExtensionTest extends BaseTestCase
         $paths = ['activate' => ['prefix' => '/activate/']];
         $queryParams = ['login_link' => ['path' => '/login-link', 'param' => 'hash']];
 
-        $container = $this->load(['sentry_scrubber' => ['paths' => $paths, 'query_params' => $queryParams]]);
+        $container = $this->load([
+            'sentry_scrubber' => ['paths' => $paths, 'query_params' => $queryParams, 'body_keys' => ['code', 'code']],
+        ]);
         $container->getDefinition(TokenScrubber::class)->setPublic(true);
         $container->compile(true);
 
@@ -116,6 +118,7 @@ class XmSymfonyExtensionTest extends BaseTestCase
         $this->assertInstanceOf(TokenScrubber::class, $scrubber);
         $this->assertSame('/activate/[Filtered]', $scrubber->scrub('/activate/abc'));
         $this->assertSame('/login-link?hash=[Filtered]', $scrubber->scrub('/login-link?hash=abc'));
+        $this->assertSame(['code'], $container->getDefinition(TokenScrubber::class)->getArgument(3));
     }
 
     public function testWorkerAndSchedulerLoggingRegistered(): void

@@ -118,7 +118,7 @@ class ConfigurationTest extends BaseTestCase
     public function testSentryScrubberDisabledByDefault(): void
     {
         $this->assertSame(
-            ['enabled' => false, 'paths' => [], 'query_params' => [], 'patterns' => []],
+            ['enabled' => false, 'paths' => [], 'query_params' => [], 'patterns' => [], 'body_keys' => []],
             $this->process([])['sentry_scrubber'],
         );
     }
@@ -154,6 +154,16 @@ class ConfigurationTest extends BaseTestCase
         ])['sentry_scrubber'];
 
         $this->assertSame(['activate', 'client'], array_keys($scrubber['paths']));
+    }
+
+    public function testSentryScrubberAddsUpTheBodyKeys(): void
+    {
+        $scrubber = (new Processor())->processConfiguration(new Configuration(), [
+            ['sentry_scrubber' => ['body_keys' => ['code']]],
+            ['sentry_scrubber' => ['body_keys' => ['credential']]],
+        ])['sentry_scrubber'];
+
+        $this->assertSame(['code', 'credential'], $scrubber['body_keys']);
     }
 
     public function testSentryScrubberRejectsAnInvalidSegment(): void

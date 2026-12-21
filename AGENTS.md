@@ -132,6 +132,7 @@ bundle.
 - `paths: { name: { prefix, segment?, replacement? } }` – the path segment after `prefix` (up to & including its slash). `segment` is a regex (no delimiters) the whole segment must match, so other values after the prefix are kept (eg `[A-Za-z0-9_-]{43}` for a token, so admin UUIDs aren't)
 - `query_params: { name: { path, param, replacement? } }` – `param`'s value in a URL on `path`. Sentry sends the query string on its own (`request.query_string`), without the path, so there it's only replaced when the request's `url` is on `path`
 - `patterns: { name: { regex, replacement? } }` – anything else, a regex with delimiters & its `preg_replace()` replacement (so `$1` etc work)
+- `body_keys: [name, …]` – fields in the request body (`request.data`: form fields, or JSON at any depth, eg GraphQL variables, whether Sentry sent it decoded or as a string) whose values are replaced with `[Filtered]`, matched by the whole name, ignoring case. Sentry's `data_collection` already filters names *containing* password, auth, token, key, secret, credentials, session etc (`Sentry\DataCollection\KeyValueDataFilter`), so only list the others, eg a two-factor `code`. A list, so configs add up: another bundle can add its own (`xm/2fa-bundle` adds `code` & `credential` with a compiler pass, appending to the scrubber's fourth argument) & a project adds more in `xm_symfony.yaml` without repeating them
 
 The `replacement` defaults to `[Filtered]` (Sentry's own). For extra logic, a project's own `before_send` can call the scrubber then do the rest.
 
