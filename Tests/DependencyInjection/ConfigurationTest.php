@@ -148,7 +148,7 @@ class ConfigurationTest extends BaseTestCase
 
     public function testSentryScrubberMergesConfigsByName(): void
     {
-        $scrubber = (new Processor())->processConfiguration(new Configuration(), [
+        $scrubber = new Processor()->processConfiguration(new Configuration(), [
             ['sentry_scrubber' => ['paths' => ['activate' => ['prefix' => '/activate/']]]],
             ['sentry_scrubber' => ['paths' => ['client' => ['prefix' => '/client/', 'segment' => '[a-z]{43}']]]],
         ])['sentry_scrubber'];
@@ -158,7 +158,7 @@ class ConfigurationTest extends BaseTestCase
 
     public function testSentryScrubberAddsUpTheBodyKeys(): void
     {
-        $scrubber = (new Processor())->processConfiguration(new Configuration(), [
+        $scrubber = new Processor()->processConfiguration(new Configuration(), [
             ['sentry_scrubber' => ['body_keys' => ['code']]],
             ['sentry_scrubber' => ['body_keys' => ['credential']]],
         ])['sentry_scrubber'];
@@ -182,6 +182,6 @@ class ConfigurationTest extends BaseTestCase
 
     private function process(array $config): array
     {
-        return (new Processor())->processConfiguration(new Configuration(), [$config]);
+        return new Processor()->processConfiguration(new Configuration(), [$config]);
     }
 }

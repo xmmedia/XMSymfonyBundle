@@ -65,12 +65,6 @@ readonly class SessionExpiry
 
     private function hasRememberMeCookie(Request $request): bool
     {
-        foreach ($this->rememberMeCookies as $cookie) {
-            if ($request->cookies->has($cookie)) {
-                return true;
-            }
-        }
-
-        return false;
+        return array_any($this->rememberMeCookies, static fn ($cookie): bool => $request->cookies->has($cookie));
     }
 }

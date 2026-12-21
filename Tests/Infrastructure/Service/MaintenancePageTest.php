@@ -28,7 +28,7 @@ class MaintenancePageTest extends BaseTestCase
         $loader = new FilesystemLoader();
         $loader->addPath(__DIR__.'/../../../Resources/views', 'XmSymfony');
 
-        $page = (new MaintenancePage(new Environment($loader, ['strict_variables' => true]), 'America/Edmonton'))
+        $page = new MaintenancePage(new Environment($loader, ['strict_variables' => true]), 'America/Edmonton')
             ->render(new MaintenanceSettings($message, CarbonImmutable::now()->addMinutes(30)));
 
         $this->assertStringContainsString('We\'re doing some maintenance', $page);
@@ -50,7 +50,7 @@ class MaintenancePageTest extends BaseTestCase
                 && 'America/Halifax' === $context['until']->getTimezone()->getName())
             ->andReturn('page');
 
-        $page = (new MaintenancePage($twig, 'America/Halifax'))->render(new MaintenanceSettings($message, $until));
+        $page = new MaintenancePage($twig, 'America/Halifax')->render(new MaintenanceSettings($message, $until));
 
         $this->assertSame('page', $page);
     }
@@ -63,6 +63,6 @@ class MaintenancePageTest extends BaseTestCase
             ->withArgs(static fn (string $template, array $context): bool => null === $context['until'])
             ->andReturn('page');
 
-        $this->assertSame('page', (new MaintenancePage($twig))->render(new MaintenanceSettings()));
+        $this->assertSame('page', new MaintenancePage($twig)->render(new MaintenanceSettings()));
     }
 }

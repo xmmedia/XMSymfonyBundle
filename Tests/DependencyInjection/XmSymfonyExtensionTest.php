@@ -153,7 +153,7 @@ class XmSymfonyExtensionTest extends BaseTestCase
         $container = new ContainerBuilder();
         $container->prependExtensionConfig('xm_symfony', ['password_check' => ['limit' => 3]]);
 
-        (new XmSymfonyExtension())->prepend($container);
+        new XmSymfonyExtension()->prepend($container);
 
         $this->assertSame(
             [
@@ -176,7 +176,7 @@ class XmSymfonyExtensionTest extends BaseTestCase
     {
         $container = new ContainerBuilder();
 
-        (new XmSymfonyExtension())->load([$config], $container);
+        new XmSymfonyExtension()->load([$config], $container);
 
         return $container;
     }

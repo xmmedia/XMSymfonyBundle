@@ -15,7 +15,7 @@ class DateTimeTypeTest extends TestCase
     #[\PHPUnit\Framework\Attributes\DataProvider('dateProvider')]
     public function testSerialize(?\DateTimeInterface $value, ?string $expected): void
     {
-        $result = (new DateTimeType())->serialize($value);
+        $result = new DateTimeType()->serialize($value);
 
         $this->assertEquals($expected, $result);
     }
@@ -23,14 +23,14 @@ class DateTimeTypeTest extends TestCase
     #[\PHPUnit\Framework\Attributes\DataProvider('dateProvider')]
     public function testParseValue(?\DateTimeInterface $expected, ?string $value): void
     {
-        $result = (new DateTimeType())->parseValue($value);
+        $result = new DateTimeType()->parseValue($value);
 
         $this->assertEquals($expected, $result);
     }
 
     public function testParseValueNonUtc(): void
     {
-        $result = (new DateTimeType())->parseValue('2019-01-01T10:53:32-07:00');
+        $result = new DateTimeType()->parseValue('2019-01-01T10:53:32-07:00');
 
         $this->assertEquals(new \DateTimeImmutable('2019-01-01 17:53:32'), $result);
     }
@@ -64,7 +64,7 @@ class DateTimeTypeTest extends TestCase
         $valueNode = new StringValueNode([]);
         $valueNode->value = $value;
 
-        $result = (new DateTimeType())->parseLiteral($valueNode);
+        $result = new DateTimeType()->parseLiteral($valueNode);
 
         $this->assertEquals($expected, $result);
     }
@@ -93,7 +93,7 @@ class DateTimeTypeTest extends TestCase
         $this->expectException(UserError::class);
         $this->expectExceptionMessageIsOrContains('Unable to parse DateTime.');
 
-        (new DateTimeType())->parseValue($value);
+        new DateTimeType()->parseValue($value);
     }
 
     public static function nonStringProvider(): \Generator
@@ -109,7 +109,7 @@ class DateTimeTypeTest extends TestCase
     #[\PHPUnit\Framework\Attributes\DataProvider('emptyProvider')]
     public function testParseValueEmpty(?string $empty): void
     {
-        $this->assertNull((new DateTimeType())->parseValue($empty));
+        $this->assertNull(new DateTimeType()->parseValue($empty));
     }
 
     public static function emptyProvider(): array
@@ -127,7 +127,7 @@ class DateTimeTypeTest extends TestCase
         $this->expectException(UserError::class);
         $this->expectExceptionMessageIsOrContains('Unable to parse DateTime. Received: "'.$value.'"');
 
-        (new DateTimeType())->parseValue($value);
+        new DateTimeType()->parseValue($value);
     }
 
     public static function invalidProvider(): array
@@ -145,21 +145,21 @@ class DateTimeTypeTest extends TestCase
 
     public function testParseValueLeapDay(): void
     {
-        $result = (new DateTimeType())->parseValue('2024-02-29T10:00:00-07:00');
+        $result = new DateTimeType()->parseValue('2024-02-29T10:00:00-07:00');
 
         $this->assertEquals(new \DateTimeImmutable('2024-02-29 17:00:00'), $result);
     }
 
     public function testParseValueTrimmed(): void
     {
-        $result = (new DateTimeType())->parseValue(' 2019-01-01T10:53:32+00:00 ');
+        $result = new DateTimeType()->parseValue(' 2019-01-01T10:53:32+00:00 ');
 
         $this->assertEquals(new \DateTimeImmutable('2019-01-01 10:53:32'), $result);
     }
 
     public function testParseLiteralNotStringValueNode(): void
     {
-        $result = (new DateTimeType())->parseLiteral(new VariableNode([]));
+        $result = new DateTimeType()->parseLiteral(new VariableNode([]));
 
         $this->assertNull($result);
     }

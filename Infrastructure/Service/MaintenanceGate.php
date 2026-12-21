@@ -63,7 +63,7 @@ final readonly class MaintenanceGate
      */
     public static function handleGlobals(string $file): ?Response
     {
-        return (new self(new MaintenanceMode($file)))->handle(Request::createFromGlobals());
+        return new self(new MaintenanceMode($file))->handle(Request::createFromGlobals());
     }
 
     /**

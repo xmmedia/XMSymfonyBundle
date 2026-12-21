@@ -24,7 +24,7 @@ class ContentDisposition
             $disposition,
             $filename,
             // ascii() transliterates ("Zoë" to "Zoe") & turns what it can't into "?"
-            preg_replace('/[^\x20-\x7e]|[%?]/', '_', (new UnicodeString($filename))->ascii()->toString()),
+            preg_replace('/[^\x20-\x7e]|[%?]/', '_', new UnicodeString($filename)->ascii()->toString()),
         );
     }
 }

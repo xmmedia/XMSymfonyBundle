@@ -18,6 +18,6 @@ class InternetFakerProvider extends Base
      */
     public function password($minLength = 12, $maxLength = 250): string
     {
-        return (new FakerInternet($this->generator))->password($minLength, $maxLength);
+        return new FakerInternet($this->generator)->password($minLength, $maxLength);
     }
 }

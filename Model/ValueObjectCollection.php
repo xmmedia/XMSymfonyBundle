@@ -19,13 +19,7 @@ abstract class ValueObjectCollection extends Collection
     #[\Override]
     public function contains(mixed $element, bool $strict = true): bool
     {
-        foreach ($this->data as $item) {
-            if ($item->sameValueAs($element)) {
-                return true;
-            }
-        }
-
-        return false;
+        return array_any($this->data, static fn (ValueObject $item): bool => $item->sameValueAs($element));
     }
 
     /**

@@ -13,7 +13,7 @@ class CausationProviderTest extends BaseTestCase
 {
     public function testNoCausationId(): void
     {
-        $this->assertNull((new CausationProvider())->retrieveCausationId());
+        $this->assertNull(new CausationProvider()->retrieveCausationId());
     }
 
     public function testStoreCausationId(): void

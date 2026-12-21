@@ -93,7 +93,7 @@ class SessionExpiryTest extends BaseTestCase
             CarbonImmutable::setTestNow(CarbonImmutable::now());
             $request = $this->requestWithSession(CarbonImmutable::now()->subSeconds(600)->getTimestamp());
 
-            $this->assertSame(3000, (new SessionExpiry([]))->remaining($request));
+            $this->assertSame(3000, new SessionExpiry([])->remaining($request));
         } finally {
             ini_set('session.gc_maxlifetime', $iniLifetime);
         }

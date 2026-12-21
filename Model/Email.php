@@ -48,7 +48,7 @@ final readonly class Email implements ValueObject, \Stringable
         $name = StringUtil::trim($name);
 
         Assert::notEmpty($email);
-        if (!(new EmailValidator())->isValid($email, new NoRFCWarningsValidation())) {
+        if (!new EmailValidator()->isValid($email, new NoRFCWarningsValidation())) {
             throw new \InvalidArgumentException(\sprintf('The email "%s" is invalid.', $email));
         }
 

@@ -12,7 +12,7 @@ class ProvinceQueryTest extends BaseTestCase
 {
     public function test(): void
     {
-        $all = (new ProvinceQuery())();
+        $all = new ProvinceQuery()();
 
         $this->assertCount(64, $all);
         $this->assertInstanceOf(Province::class, $all[0]);

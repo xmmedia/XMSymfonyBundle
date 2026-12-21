@@ -51,7 +51,7 @@ class MaintenanceWorkerSubscriberTest extends BaseTestCase
         $worker = \Mockery::mock(Worker::class);
         $worker->shouldNotReceive('stop');
 
-        (new MaintenanceWorkerSubscriber($this->maintenanceMode(true, true, true, false), $clock))
+        new MaintenanceWorkerSubscriber($this->maintenanceMode(true, true, true, false), $clock)
             ->onWorkerRunning(new WorkerRunningEvent($worker, false));
 
         $this->assertSame(2 * MaintenanceWorkerSubscriber::CHECK_INTERVAL, $this->secondsSlept($clock));
@@ -63,7 +63,7 @@ class MaintenanceWorkerSubscriberTest extends BaseTestCase
         $worker = \Mockery::mock(Worker::class);
         $worker->shouldNotReceive('stop');
 
-        (new MaintenanceWorkerSubscriber($this->maintenanceMode(true, true, false), $clock))
+        new MaintenanceWorkerSubscriber($this->maintenanceMode(true, true, false), $clock)
             ->onWorkerStarted(new WorkerStartedEvent($worker));
 
         $this->assertSame(MaintenanceWorkerSubscriber::CHECK_INTERVAL, $this->secondsSlept($clock));
@@ -140,7 +140,7 @@ class MaintenanceWorkerSubscriberTest extends BaseTestCase
                 ->set(microtime(true) - 60),
         );
 
-        (new MaintenanceWorkerSubscriber($this->maintenanceMode(true, true, false), $clock, $restartSignal))
+        new MaintenanceWorkerSubscriber($this->maintenanceMode(true, true, false), $clock, $restartSignal)
             ->onWorkerStarted(new WorkerStartedEvent($worker));
 
         $this->assertSame(MaintenanceWorkerSubscriber::CHECK_INTERVAL, $this->secondsSlept($clock));
@@ -161,6 +161,6 @@ class MaintenanceWorkerSubscriberTest extends BaseTestCase
 
     private function secondsSlept(MockClock $clock): int
     {
-        return $clock->now()->getTimestamp() - (new \DateTimeImmutable(self::START))->getTimestamp();
+        return $clock->now()->getTimestamp() - new \DateTimeImmutable(self::START)->getTimestamp();
     }
 }

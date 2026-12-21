@@ -15,7 +15,7 @@ class UuidTypeTest extends BaseTestCase
     #[\PHPUnit\Framework\Attributes\DataProvider('uuidProvider')]
     public function testSerialize($value, ?string $expected): void
     {
-        $result = (new UuidType())->serialize($value);
+        $result = new UuidType()->serialize($value);
 
         $this->assertEquals($expected, $result);
     }
@@ -25,7 +25,7 @@ class UuidTypeTest extends BaseTestCase
     {
         $this->expectException(Error::class);
 
-        (new UuidType())->serialize($value);
+        new UuidType()->serialize($value);
     }
 
     public function testSerializerUserId(): void
@@ -33,7 +33,7 @@ class UuidTypeTest extends BaseTestCase
         $faker = $this->faker();
 
         $fakeId = $faker->fakeId();
-        $result = (new UuidType())->serialize($fakeId);
+        $result = new UuidType()->serialize($fakeId);
 
         $this->assertEquals($fakeId->toString(), $result);
     }
@@ -41,7 +41,7 @@ class UuidTypeTest extends BaseTestCase
     #[\PHPUnit\Framework\Attributes\DataProvider('uuidProvider')]
     public function testParseValue($value, ?string $expected): void
     {
-        $result = (new UuidType())->parseValue($value);
+        $result = new UuidType()->parseValue($value);
 
         $this->assertEquals($expected, $result);
     }
@@ -68,7 +68,7 @@ class UuidTypeTest extends BaseTestCase
     {
         $this->expectException(Error::class);
 
-        (new UuidType())->parseValue($value);
+        new UuidType()->parseValue($value);
     }
 
     public function testParseLiteral(): void
@@ -79,7 +79,7 @@ class UuidTypeTest extends BaseTestCase
         $node = new StringValueNode([]);
         $node->value = $fakeId->toString();
 
-        $result = (new UuidType())->parseLiteral($node);
+        $result = new UuidType()->parseLiteral($node);
 
         $this->assertEquals($fakeId->toString(), $result);
     }
@@ -91,7 +91,7 @@ class UuidTypeTest extends BaseTestCase
 
         $this->expectException(Error::class);
 
-        (new UuidType())->parseLiteral($node);
+        new UuidType()->parseLiteral($node);
     }
 
     public static function invalidUuidProvider(): \Generator
@@ -107,7 +107,7 @@ class UuidTypeTest extends BaseTestCase
     {
         $this->expectException(Error::class);
 
-        (new UuidType())->parseLiteral(new IntValueNode(['value' => '1']));
+        new UuidType()->parseLiteral(new IntValueNode(['value' => '1']));
     }
 
     public function testAliases(): void

@@ -20,14 +20,7 @@ trait ProjectionWhenArgs
                 }
             }
 
-            // make sure there are not extra events
-            foreach ($eventHandlers as $event => $handler) {
-                if (!\in_array($event, $projectedEvents, true)) {
-                    return false;
-                }
-            }
-
-            return true;
+            return array_all($eventHandlers, static fn ($handler, $event): bool => \in_array($event, $projectedEvents, true));
         };
     }
 }

@@ -24,7 +24,7 @@ class SessionExpiryPassTest extends BaseTestCase
         $this->addRememberMe($container, 'main', ['name' => $cookie]);
         $this->addRememberMe($container, 'other', []);
 
-        (new SessionExpiryPass())->process($container);
+        new SessionExpiryPass()->process($container);
 
         $this->assertSame(
             [$cookie, 'REMEMBERME'],
@@ -36,7 +36,7 @@ class SessionExpiryPassTest extends BaseTestCase
     {
         $container = $this->container();
 
-        (new SessionExpiryPass())->process($container);
+        new SessionExpiryPass()->process($container);
 
         $this->assertSame([], $container->getDefinition(SessionExpiry::class)->getArgument('$rememberMeCookies'));
     }
@@ -47,7 +47,7 @@ class SessionExpiryPassTest extends BaseTestCase
         $container->register('custom_handler')
             ->addTag(SessionExpiryPass::HANDLER_TAG, ['firewall' => 'main']);
 
-        (new SessionExpiryPass())->process($container);
+        new SessionExpiryPass()->process($container);
 
         $this->assertSame([], $container->getDefinition(SessionExpiry::class)->getArgument('$rememberMeCookies'));
     }
@@ -57,7 +57,7 @@ class SessionExpiryPassTest extends BaseTestCase
         $container = new ContainerBuilder();
         $this->addRememberMe($container, 'main', []);
 
-        (new SessionExpiryPass())->process($container);
+        new SessionExpiryPass()->process($container);
 
         $this->assertFalse($container->hasDefinition(SessionExpiry::class));
     }
@@ -76,7 +76,7 @@ class SessionExpiryPassTest extends BaseTestCase
 
         $treeBuilder = new TreeBuilder('remember_me');
         $factory->addConfiguration($treeBuilder->getRootNode());
-        $config = (new Processor())->process(
+        $config = new Processor()->process(
             $treeBuilder->buildTree(),
             [['secret' => $this->faker()->password()] + $config],
         );

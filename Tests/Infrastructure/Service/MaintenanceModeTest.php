@@ -95,7 +95,7 @@ class MaintenanceModeTest extends BaseTestCase
         mkdir($this->dir);
         touch($this->file);
 
-        $settings = (new MaintenanceMode($this->file))->settings();
+        $settings = new MaintenanceMode($this->file)->settings();
 
         $this->assertNotNull($settings);
         $this->assertSame(MaintenanceSettings::DEFAULT_MESSAGE, $settings->displayMessage());

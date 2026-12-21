@@ -86,7 +86,7 @@ final class ProjectionRunCommand extends Command
         // the command can be run more than once in a process
         $this->stopRequested = false;
         $this->io->title('Running Projection(s)');
-        $this->io->text((new \DateTimeImmutable())->format('Y-m-d H:i:s'));
+        $this->io->text(new \DateTimeImmutable()->format('Y-m-d H:i:s'));
 
         $runAll = $input->getOption(self::OPTION_RUN_ALL);
         $projectionName = $input->getArgument(self::ARGUMENT_PROJECTION_NAME);
@@ -158,7 +158,7 @@ final class ProjectionRunCommand extends Command
             $this->restorePcntl($previousSignalHandling);
         }
 
-        $this->io->text((new \DateTimeImmutable())->format('Y-m-d H:i:s'));
+        $this->io->text(new \DateTimeImmutable()->format('Y-m-d H:i:s'));
         if (!$this->stopRequested) {
             $this->io->success(
                 \sprintf('Projection %s completed.', $this->projectionName),

@@ -12,7 +12,7 @@ class CountryQueryTest extends BaseTestCase
 {
     public function test(): void
     {
-        $all = (new CountryQuery())();
+        $all = new CountryQuery()();
 
         $this->assertCount(2, $all);
         $this->assertInstanceOf(Country::class, $all[0]);

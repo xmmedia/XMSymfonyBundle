@@ -63,7 +63,7 @@ class MaintenanceSettingsTest extends BaseTestCase
     {
         $message = $this->faker()->sentence();
 
-        $settings = (new MaintenanceSettings())->withMessage('  '.$message.' ');
+        $settings = new MaintenanceSettings()->withMessage('  '.$message.' ');
 
         $this->assertSame($message, $settings->message());
         $this->assertSame($message, $settings->displayMessage());
@@ -75,7 +75,7 @@ class MaintenanceSettingsTest extends BaseTestCase
     {
         $ip = $this->faker()->ipv4();
 
-        $settings = (new MaintenanceSettings())->withAllowedIps([$ip, $ip]);
+        $settings = new MaintenanceSettings()->withAllowedIps([$ip, $ip]);
 
         $this->assertSame([$ip], $settings->allowedIps());
     }
@@ -87,7 +87,7 @@ class MaintenanceSettingsTest extends BaseTestCase
         $ips = [$this->faker()->ipv4()];
         $key = MaintenanceSettings::generateKey();
 
-        $settings = (new MaintenanceSettings($message, $until, $ips, $key))
+        $settings = new MaintenanceSettings($message, $until, $ips, $key)
             ->withUntil(null)
             ->withUntil($until)
             ->withMessage($message)
@@ -102,12 +102,12 @@ class MaintenanceSettingsTest extends BaseTestCase
     public function testAllowsKey(): void
     {
         $key = MaintenanceSettings::generateKey();
-        $settings = (new MaintenanceSettings())->withKey($key);
+        $settings = new MaintenanceSettings()->withKey($key);
 
         $this->assertTrue($settings->allowsKey($key));
         $this->assertFalse($settings->allowsKey(MaintenanceSettings::generateKey()));
         $this->assertFalse($settings->allowsKey(null));
-        $this->assertFalse((new MaintenanceSettings())->allowsKey(''));
+        $this->assertFalse(new MaintenanceSettings()->allowsKey(''));
     }
 
     public function testGenerateKey(): void
@@ -129,15 +129,15 @@ class MaintenanceSettingsTest extends BaseTestCase
 
     public function testAllowsNoOneByDefault(): void
     {
-        $this->assertFalse((new MaintenanceSettings())->allows($this->faker()->ipv4()));
+        $this->assertFalse(new MaintenanceSettings()->allows($this->faker()->ipv4()));
     }
 
     public function testRetryAfter(): void
     {
         $now = CarbonImmutable::now();
 
-        $this->assertSame(900, (new MaintenanceSettings(null, $now->addMinutes(15)))->retryAfter($now));
-        $this->assertSame(300, (new MaintenanceSettings(null, $now->subMinute()))->retryAfter($now));
-        $this->assertSame(300, (new MaintenanceSettings())->retryAfter($now));
+        $this->assertSame(900, new MaintenanceSettings(null, $now->addMinutes(15))->retryAfter($now));
+        $this->assertSame(300, new MaintenanceSettings(null, $now->subMinute())->retryAfter($now));
+        $this->assertSame(300, new MaintenanceSettings()->retryAfter($now));
     }
 }

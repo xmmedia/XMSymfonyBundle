@@ -25,7 +25,7 @@ class DateTypeTest extends BaseTestCase
         $this->expectException(\Overblog\GraphQLBundle\Error\UserError::class);
         $this->expectExceptionMessageIsOrContains('The date is not in the format of YYYY-MM-DD.');
 
-        (new DateType())->parseValue($value);
+        new DateType()->parseValue($value);
     }
 
     public static function nonStringProvider(): \Generator

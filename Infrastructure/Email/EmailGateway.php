@@ -159,13 +159,7 @@ class EmailGateway extends AbstractEmailGateway implements EmailGatewayInterface
 
     protected function isWhitelistedAddress(Email $to): bool
     {
-        foreach ($this->whitelist as $pattern) {
-            if (preg_match($pattern, $to->toString())) {
-                return true;
-            }
-        }
-
-        return false;
+        return array_any($this->whitelist, static fn ($pattern): int|false => preg_match($pattern, $to->toString()));
     }
 
     protected function setGlobalTemplateData(array $data): array
