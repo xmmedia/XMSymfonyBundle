@@ -55,6 +55,8 @@ return RectorConfig::configure()
         __DIR__.'/Resources/skeleton',
         // the deprecated aliases for the old Tests\ names of the helpers in Test/ (removed in 3.0)
         ...glob(__DIR__.'/Tests/*.php'),
+        // the deprecated alias for the old Util\Tests\ name of Test\AggregateRepositoryFactory (removed in 3.0)
+        __DIR__.'/Util/Tests',
         // we may not want the property to have a default value
         Rector\Php74\Rector\Property\RestoreDefaultNullToNullableTypePropertyRector::class,
         // from set "codingStyle"

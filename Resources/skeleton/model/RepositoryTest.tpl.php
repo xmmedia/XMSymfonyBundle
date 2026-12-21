@@ -8,7 +8,7 @@ use <?= $repository_class; ?>;
 use App\Model\<?= $model; ?>\<?= $model; ?>;
 use <?= $name_class; ?>;
 use App\Tests\BaseTestCase;
-use Xm\SymfonyBundle\Util\Tests\AggregateRepositoryFactory;
+use Xm\SymfonyBundle\Test\AggregateRepositoryFactory;
 
 class <?= $class_name; ?> extends BaseTestCase
 {

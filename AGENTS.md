@@ -99,7 +99,7 @@ events & never come back for them. To allow outer transactions, the lock would h
 - `DataProvider/` - Data providers for issuer, causation metadata
 - `DataFixtures/` - Faker providers for test data
 - `Util/` - Utility classes (StringUtil, PasswordStrength)
-- `Test/` - helpers for the projects' tests (`BaseTestCase`, `CanCreateEventFromArray`, `FakeAr`, `FakeVo`, `ProjectionWhenArgs`…), under `Xm\SymfonyBundle\Test\`. Shipped in the package
+- `Test/` - helpers for the projects' tests (`BaseTestCase`, `CanCreateEventFromArray`, `FakeAr`, `FakeVo`, `ProjectionWhenArgs`, `AggregateRepositoryFactory`…), under `Xm\SymfonyBundle\Test\`. Shipped in the package. `AggregateRepositoryFactory` gives a repository on the bundle's `EventSourcing\InMemoryEventStore`, which matches `aggregate_type` & `aggregate_id` on the `_aggregate_type`/`_aggregate_id` metadata, as `MySqlEventStore` does on the columns generated from it, so an event appended straight to the store (not saved through the repository, which adds both) without `_aggregate_type`, eg one from `createEventFromArray()`, isn't loaded. `Util/Tests/AggregateRepositoryFactory.php` is a deprecated alias for its old `Util\Tests\` name, like the ones in `Tests/`
 - `Tests/` - the bundle's own PHPUnit tests, mirroring the source structure, left out of the package (`.gitattributes`). The `*.php` files directly in it are deprecated aliases for the old `Xm\SymfonyBundle\Tests\` names of the helpers (moved to `Test/` in 2.1): don't add files there. They're only `@deprecated` (for IDEs & PHPStan), without `trigger_deprecation()`, as most projects' PHPUnit configs have `failOnDeprecation`. Add the triggers once the projects use the `Test\` names, then remove the aliases in 3.0
 
 ### Key Patterns

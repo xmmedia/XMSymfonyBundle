@@ -4,40 +4,14 @@ declare(strict_types=1);
 
 namespace Xm\SymfonyBundle\Util\Tests;
 
-use Prooph\EventStore\Stream;
-use Prooph\EventStore\StreamName;
-use Xm\SymfonyBundle\EventSourcing\Aggregate\AggregateRepository;
-use Xm\SymfonyBundle\EventSourcing\Aggregate\AggregateTranslator;
-use Xm\SymfonyBundle\EventSourcing\Aggregate\AggregateType;
-use Xm\SymfonyBundle\EventSourcing\InMemoryEventStore;
+class_alias(\Xm\SymfonyBundle\Test\AggregateRepositoryFactory::class, 'Xm\SymfonyBundle\Util\Tests\AggregateRepositoryFactory');
 
-trait AggregateRepositoryFactory
-{
+if (false) {
     /**
-     * @template T of AggregateRepository
-     *
-     * @param class-string<T> $repositoryClass
-     *
-     * @return T
+     * @deprecated since xm/symfony-bundle 2.3, use \Xm\SymfonyBundle\Test\AggregateRepositoryFactory instead
      */
-    private function getRepository(
-        string $repositoryClass,
-        string $aggregateRootClass,
-    ): AggregateRepository {
-        $aggregateType = AggregateType::fromAggregateRootClass($aggregateRootClass);
-        $aggregateTranslator = new AggregateTranslator();
-
-        $eventStore = new InMemoryEventStore();
-        $eventStore->beginTransaction();
-        $eventStore->create(
-            new Stream(new StreamName('event_stream'), new \ArrayIterator()),
-        );
-        $eventStore->commit();
-
-        return new $repositoryClass(
-            $eventStore,
-            $aggregateType,
-            $aggregateTranslator,
-        );
+    trait AggregateRepositoryFactory
+    {
+        use \Xm\SymfonyBundle\Test\AggregateRepositoryFactory;
     }
 }

@@ -470,25 +470,13 @@ final class InMemoryEventStore implements TransactionalEventStore
                 continue;
             }
 
-            switch ($match['field']) {
-                case 'uuid':
-                    $value = $message->uuid()->toString();
-                    break;
-                case 'event_name':
-                case 'message_name':
-                case 'messageName':
-                    $value = $message->messageName();
-                    break;
-                case 'created_at':
-                case 'createdAt':
-                    $value = $message->createdAt()->format('Y-m-d\TH:i:s.u');
-                    break;
-                case 'aggregate_type':
-                    // assume that all events are for the same aggregate
-                    return true;
-                default:
-                    throw new \UnexpectedValueException(\sprintf('Unexpected field "%s" given', $match['field']));
-            }
+            $value = match ($match['field']) {
+                'uuid'                                      => $message->uuid()->toString(),
+                'event_name', 'message_name', 'messageName' => $message->messageName(),
+                'created_at', 'createdAt'                   => $message->createdAt()->format('Y-m-d\TH:i:s.u'),
+                'aggregate_type', 'aggregate_id'            => $message->metadata()['_'.$match['field']] ?? null,
+                default                                     => throw new \UnexpectedValueException(\sprintf('Unexpected field "%s" given', $match['field'])),
+            };
 
             if (!$this->match($match['operator'], $value, $match['value'])) {
                 return false;
