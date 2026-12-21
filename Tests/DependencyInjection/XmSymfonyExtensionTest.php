@@ -17,6 +17,7 @@ use Xm\SymfonyBundle\Infrastructure\Sentry\TokenScrubber;
 use Xm\SymfonyBundle\Infrastructure\Service\MaintenanceGate;
 use Xm\SymfonyBundle\Infrastructure\Service\MaintenanceMode;
 use Xm\SymfonyBundle\Infrastructure\Service\MaintenancePage;
+use Xm\SymfonyBundle\Infrastructure\Stripe\StripeWebhookIps;
 use Xm\SymfonyBundle\Maker\AggregateRootMaker;
 use Xm\SymfonyBundle\Security\CurrentPasswordChecker;
 use Xm\SymfonyBundle\Security\SessionExpiry;
@@ -129,6 +130,13 @@ class XmSymfonyExtensionTest extends BaseTestCase
         $this->assertTrue($container->getDefinition(WorkerLogListener::class)->isAutoconfigured());
         $this->assertTrue($container->hasDefinition(ScheduledJobLogListener::class));
         $this->assertTrue($container->hasDefinition(ScheduledJobLogHandler::class));
+    }
+
+    public function testStripeWebhookIpsRegistered(): void
+    {
+        $container = $this->load([]);
+
+        $this->assertTrue($container->getDefinition(StripeWebhookIps::class)->isAutowired());
     }
 
     public function testPasswordCheckRegisteredByDefault(): void

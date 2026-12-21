@@ -24,6 +24,8 @@ services:
 
     Xm\SymfonyBundle\Infrastructure\Service\RequestInfoProvider: ~
 
+    Xm\SymfonyBundle\Infrastructure\Stripe\StripeWebhookIps: ~
+
     Xm\SymfonyBundle\EventSourcing\Aggregate\AggregateRepository:
         abstract: true
         factory: ['Xm\SymfonyBundle\EventSourcing\Aggregate\RepositoryFactory', create]
