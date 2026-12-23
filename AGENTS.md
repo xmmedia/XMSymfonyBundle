@@ -148,7 +148,7 @@ Without that config nothing changes but a few more lines in the general logs (de
 
 **Content-Disposition** (`Util/ContentDisposition.php`): `ContentDisposition::make($disposition, $filename)` builds the header for any filename, eg one with a user's name in it. Use it instead of `HeaderUtils::makeDisposition()`, which throws on a non-ASCII name without an ASCII fallback, or on `/`, `\` or `%` (Symfony leaves those to the app). It replaces slashes, the characters Windows doesn't allow & control characters with `-`, and makes the fallback by transliterating (`ascii()`, "Zoë" to "Zoe") with anything left over replaced by `_`.
 
-**Metadata Enrichment**: Events are enriched with metadata (IP address, user agent, issuer, causation) via `EventStore/Metadata*Enricher.php` classes.
+**Metadata Enrichment**: Events are enriched with metadata (IP address, user agent (cut to 500 characters by `RequestInfoProvider`), issuer, causation) via `EventStore/Metadata*Enricher.php` classes.
 
 ### Code Generation with `make:model`
 
