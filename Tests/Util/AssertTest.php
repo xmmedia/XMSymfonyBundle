@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Xm\SymfonyBundle\Tests\Util;
 
+use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
 use Xm\SymfonyBundle\Test\BaseTestCase;
@@ -86,18 +87,82 @@ class AssertTest extends BaseTestCase
         $this->assertTrue(true);
     }
 
-    public function testCompromisedPasswordCompromisedBadResponse(): void
+    #[\PHPUnit\Framework\Attributes\DataProvider('unavailableProvider')]
+    public function testCompromisedPasswordAllowedWhenUnavailable(\Closure $response, string $message): void
     {
-        $faker = $this->faker();
+        $httpClient = new MockHttpClient([$response(), $response()]);
+        $password = $this->faker()->password();
+        $hashPrefix = strtoupper(substr(sha1($password), 0, 5));
+
+        $logger = \Mockery::mock(LoggerInterface::class);
+        $logger->shouldReceive('error')
+            ->once()
+            ->withArgs(
+                static fn (string $logged, array $context = []): bool => str_contains($logged, $message)
+                    && !str_contains($context['error'] ?? '', $hashPrefix),
+            );
+
+        Assert::compromisedPassword($password, $httpClient, $logger);
+        // the logger is optional
+        Assert::compromisedPassword($password, $httpClient);
+
+        $this->assertSame(2, $httpClient->getRequestsCount());
+    }
+
+    public static function unavailableProvider(): \Generator
+    {
+        yield 'server error' => [
+            static fn (): MockResponse => new MockResponse('', ['http_code' => 503]),
+            'HTTP error',
+        ];
+        yield 'rate limited' => [
+            static fn (): MockResponse => new MockResponse('', ['http_code' => 429]),
+            'HTTP error',
+        ];
+        yield 'connection failed' => [
+            static fn (): MockResponse => new MockResponse('', ['error' => 'Could not resolve host']),
+            'HTTP error',
+        ];
+        yield 'timeout' => [
+            static fn (): MockResponse => new MockResponse(['']),
+            'HTTP error',
+        ];
+        yield 'bad response' => [
+            static fn (): MockResponse => new MockResponse('<p>Error: down</p>'),
+            'Bad response',
+        ];
+        yield 'empty response' => [
+            static fn (): MockResponse => new MockResponse(''),
+            'Bad response',
+        ];
+    }
+
+    public function testCompromisedPasswordLimitsRequestTime(): void
+    {
+        $httpClient = new MockHttpClient(function (string $method, string $url, array $options): MockResponse {
+            $this->assertEquals(3, $options['timeout']);
+            $this->assertEquals(3, $options['max_duration']);
+
+            return new MockResponse('0044F0E373D616646005C6B320FB3B1AC10:1');
+        });
+
+        Assert::compromisedPassword($this->faker()->password(), $httpClient);
+
+        $this->assertSame(1, $httpClient->getRequestsCount());
+    }
+
+    public function testCompromisedPasswordRejectedWithBadLineInResponse(): void
+    {
+        $password = $this->faker()->password();
 
         $httpClient = new MockHttpClient([
-            new MockResponse('test'),
+            new MockResponse("test\r\n".substr(strtoupper(sha1($password)), 5).':3'),
         ]);
 
         $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessageIsOrContains('Unable to check for compromised password.');
+        $this->expectExceptionMessageIsOrContains('The entered password has been compromised.');
 
-        Assert::compromisedPassword($faker->password(), $httpClient);
+        Assert::compromisedPassword($password, $httpClient);
     }
 
     public function testCompromisedPasswordCompromised1Time(): void
@@ -131,23 +196,6 @@ class AssertTest extends BaseTestCase
         $this->expectExceptionMessageIsOrContains('The entered password has been compromised.');
 
         Assert::compromisedPassword($password, $httpClient);
-    }
-
-    public function testCompromisedPasswordTimeout(): void
-    {
-        $faker = $this->faker();
-
-        $body = static function (): \Generator {
-            yield '';
-        };
-        $httpClient = new MockHttpClient([
-            new MockResponse($body()),
-        ]);
-
-        $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessageIsOrContains('Unable to check for compromised password.');
-
-        Assert::compromisedPassword($faker->password(), $httpClient);
     }
 
     #[\PHPUnit\Framework\Attributes\DataProvider('allScalarRecursiveValidProvider')]

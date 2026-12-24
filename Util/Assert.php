@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Xm\SymfonyBundle\Util;
 
+use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpClient\HttpClient;
 use Symfony\Component\Validator\Constraints\UrlValidator;
 use Symfony\Contracts\HttpClient\Exception\ExceptionInterface;
@@ -27,9 +28,15 @@ class Assert extends \Webmozart\Assert\Assert
         }
     }
 
+    /**
+     * Allows the password if haveibeenpwned.com can't be reached or its response is invalid, so an outage there doesn't
+     * stop passwords from being set. Pass a logger to know when that happens.
+     */
     public static function compromisedPassword(
+        #[\SensitiveParameter]
         string $password,
         ?HttpClientInterface $httpClient = null,
+        ?LoggerInterface $logger = null,
     ): void {
         $endpoint = 'https://api.pwnedpasswords.com/range/%s';
         $httpClient ??= HttpClient::create();
@@ -39,22 +46,36 @@ class Assert extends \Webmozart\Assert\Assert
         $url = \sprintf($endpoint, $hashPrefix);
 
         try {
-            $result = $httpClient->request('GET', $url)->getContent();
+            $result = $httpClient->request('GET', $url, [
+                'timeout'      => 3,
+                'max_duration' => 3,
+            ])->getContent();
         } catch (ExceptionInterface $e) {
-            throw new \InvalidArgumentException(\sprintf('Unable to check for compromised password. HTTP error: %s', $e->getMessage()), 0, $e);
+            $logger?->error('Unable to check for compromised password, so it was allowed. HTTP error: {error}', [
+                // the URL in the message has the start of the password's hash
+                'error' => str_replace($hashPrefix, '*****', $e->getMessage()),
+            ]);
+
+            return;
         }
 
+        $badResponse = false;
+
         foreach (explode("\r\n", $result) as $line) {
-            if (!str_contains($line, ':')) {
-                throw new \InvalidArgumentException('Unable to check for compromised password. Bad response.');
+            if (!preg_match('/^([0-9A-F]{35}):(\d+)$/', $line, $matches)) {
+                $badResponse = true;
+
+                continue;
             }
 
-            [$hashSuffix, $count] = explode(':', $line);
-
-            // reject if in more than 3 breaches
-            if ($hashPrefix.$hashSuffix === $hash && 3 <= (int) $count) {
+            // reject if in 3 or more breaches
+            if ($hashPrefix.$matches[1] === $hash && 3 <= (int) $matches[2]) {
                 throw new \InvalidArgumentException('The entered password has been compromised.');
             }
+        }
+
+        if ($badResponse) {
+            $logger?->error('Unable to fully check for compromised password, so it was allowed. Bad response.');
         }
     }
 
