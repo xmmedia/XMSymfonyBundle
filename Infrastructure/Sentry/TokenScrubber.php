@@ -104,6 +104,7 @@ final readonly class TokenScrubber
         return $event;
     }
 
+    #[\NoDiscard('it returns the result, the value passed in is unchanged')]
     public function scrub(string $value): string
     {
         if ([] === $this->patterns) {
@@ -118,6 +119,7 @@ final readonly class TokenScrubber
      *
      * @return array<array-key, mixed>
      */
+    #[\NoDiscard('it returns the result, the value passed in is unchanged')]
     public function scrubArray(array $data): array
     {
         return array_map(

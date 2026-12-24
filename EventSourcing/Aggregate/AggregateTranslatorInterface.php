@@ -20,6 +20,7 @@ interface AggregateTranslatorInterface
     /**
      * @return Message[]
      */
+    #[\NoDiscard('the events are removed from the aggregate')]
     public function extractPendingStreamEvents(AggregateRoot $eventSourcedAggregateRoot): array;
 
     public function replayStreamEvents(AggregateRoot $eventSourcedAggregateRoot, \Iterator $events): void;

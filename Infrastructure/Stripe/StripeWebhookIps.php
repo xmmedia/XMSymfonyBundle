@@ -37,6 +37,7 @@ final readonly class StripeWebhookIps
      * Fetches Stripe's list (& saves it to the cache) each time it's called, so call it once per webhook.
      * IpUtils compares the addresses, so an IPv6 address written another way still matches.
      */
+    #[\NoDiscard]
     public function contains(string $ip): bool
     {
         $ips = $this->ips();

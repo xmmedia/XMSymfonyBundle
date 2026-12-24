@@ -25,6 +25,7 @@ trait EventProducerTrait
      *
      * @return AggregateChanged[]
      */
+    #[\NoDiscard('the events are removed from the aggregate')]
     protected function popRecordedEvents(): array
     {
         $pendingEvents = $this->recordedEvents;

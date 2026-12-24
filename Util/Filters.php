@@ -60,6 +60,7 @@ abstract class Filters implements FiltersInterface
         return $this->filters[$field] ?? null;
     }
 
+    #[\NoDiscard('it returns a new instance')]
     public function set(string $field, mixed $value): static
     {
         Assert::oneOf(

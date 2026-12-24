@@ -21,5 +21,6 @@ interface EmailSuppressionCheckerInterface
     /**
      * @return EmailSuppressionResult
      */
+    #[\NoDiscard('it returns whether the email is suppressed, instead of throwing')]
     public function check(Email $email): array;
 }

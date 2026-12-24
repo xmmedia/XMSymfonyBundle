@@ -15,6 +15,7 @@ class MetadataIssuedByEnricher implements MetadataEnricher
     }
 
     #[\Override]
+    #[\NoDiscard('it returns a new message')]
     public function enrich(Message $message): Message
     {
         return $message->withAddedMetadata(

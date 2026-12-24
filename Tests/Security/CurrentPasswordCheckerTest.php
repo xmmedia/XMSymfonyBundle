@@ -29,7 +29,7 @@ class CurrentPasswordCheckerTest extends BaseTestCase
         $this->expectExceptionMessageMatches('/^Too many incorrect passwords, please try again in \d+ minutes\.$/');
 
         // the hasher's only called 5 times: the 6th isn't checked, so even the right password's refused
-        $checker->check($user, $this->faker()->password());
+        $_ = $checker->check($user, $this->faker()->password());
     }
 
     public function testSaysOneMinuteWhenThatsAllThatsLeft(): void
@@ -38,13 +38,13 @@ class CurrentPasswordCheckerTest extends BaseTestCase
         $user = $this->user();
 
         for ($i = 0; $i < 5; ++$i) {
-            $checker->check($user, $this->faker()->password());
+            $this->assertFalse($checker->check($user, $this->faker()->password()));
         }
 
         $this->expectException(TooManyRequestsError::class);
         $this->expectExceptionMessageMatches('/^Too many incorrect passwords, please try again in 1 minute\.$/');
 
-        $checker->check($user, $this->faker()->password());
+        $_ = $checker->check($user, $this->faker()->password());
     }
 
     public function testSaysHowManySecondsUntilItCanBeTriedAgain(): void
@@ -53,11 +53,11 @@ class CurrentPasswordCheckerTest extends BaseTestCase
         $user = $this->user();
 
         for ($i = 0; $i < 5; ++$i) {
-            $checker->check($user, $this->faker()->password());
+            $this->assertFalse($checker->check($user, $this->faker()->password()));
         }
 
         try {
-            $checker->check($user, $this->faker()->password());
+            $_ = $checker->check($user, $this->faker()->password());
             $this->fail('No TooManyRequestsError');
         } catch (TooManyRequestsError $e) {
             // a sliding window can say up to 2 intervals
@@ -87,7 +87,7 @@ class CurrentPasswordCheckerTest extends BaseTestCase
         $user = $this->user();
 
         for ($i = 0; $i < 5; ++$i) {
-            $checker->check($user, $this->faker()->password());
+            $this->assertFalse($checker->check($user, $this->faker()->password()));
         }
         $checker->reset($user->userId());
 
@@ -100,7 +100,7 @@ class CurrentPasswordCheckerTest extends BaseTestCase
         $user = $this->user();
 
         for ($i = 0; $i < 5; ++$i) {
-            $checker->check($user, $this->faker()->password());
+            $this->assertFalse($checker->check($user, $this->faker()->password()));
         }
 
         $this->assertTrue($checker->check($this->user(), $this->faker()->password()));
@@ -116,11 +116,11 @@ class CurrentPasswordCheckerTest extends BaseTestCase
 
         for ($i = 0; $i < 5; ++$i) {
             // a new object each time, as each request loads the user again
-            $checker->check($this->user($userId), $this->faker()->password());
+            $this->assertFalse($checker->check($this->user($userId), $this->faker()->password()));
         }
 
         $this->expectException(TooManyRequestsError::class);
-        $checker->check($this->user($userId), $this->faker()->password());
+        $_ = $checker->check($this->user($userId), $this->faker()->password());
     }
 
     private function user(?FakeUserId $userId = null): PasswordAuthenticatedUserInterface&HasUserIdInterface

@@ -28,6 +28,7 @@ interface Message extends BaseMessage
     public function metadata(): array;
 
     #[\Override]
+    #[\NoDiscard('it returns a new message')]
     public function withMetadata(array $metadata): BaseMessage;
 
     /**
@@ -36,5 +37,6 @@ interface Message extends BaseMessage
      * Given value must have a scalar or array type.
      */
     #[\Override]
+    #[\NoDiscard('it returns a new message')]
     public function withAddedMetadata(string $key, $value): BaseMessage;
 }

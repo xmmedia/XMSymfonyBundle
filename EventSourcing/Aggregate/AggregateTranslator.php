@@ -40,6 +40,7 @@ final class AggregateTranslator implements EventStoreAggregateTranslator
      * @return Message[]
      */
     #[\Override]
+    #[\NoDiscard('the events are removed from the aggregate')]
     public function extractPendingStreamEvents(AggregateRoot $anEventSourcedAggregateRoot): array
     {
         return $this->getAggregateRootDecorator()->extractRecordedEvents($anEventSourcedAggregateRoot);

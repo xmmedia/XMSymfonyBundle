@@ -35,6 +35,7 @@ readonly class CurrentPasswordChecker
      * @throws TooManyRequestsError when the user's used up their wrong passwords, even if this one's right, with
      *                              the seconds until they can try again (retryAfter)
      */
+    #[\NoDiscard('it returns false for a wrong password, instead of throwing')]
     public function check(PasswordAuthenticatedUserInterface&HasUserIdInterface $user, #[\SensitiveParameter] string $password): bool
     {
         $limiter = $this->passwordCheckLimiter->create((string) $user->userId());

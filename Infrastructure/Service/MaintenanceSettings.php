@@ -99,6 +99,7 @@ final readonly class MaintenanceSettings implements \JsonSerializable
         return $this->key;
     }
 
+    #[\NoDiscard('it returns a new instance')]
     public function withMessage(?string $message): self
     {
         if (null !== $message && '' === trim($message)) {
@@ -108,6 +109,7 @@ final readonly class MaintenanceSettings implements \JsonSerializable
         return new self(null === $message ? null : trim($message), $this->until, $this->allowedIps, $this->key);
     }
 
+    #[\NoDiscard('it returns a new instance')]
     public function withUntil(?\DateTimeImmutable $until): self
     {
         return new self($this->message, $until, $this->allowedIps, $this->key);
@@ -116,16 +118,19 @@ final readonly class MaintenanceSettings implements \JsonSerializable
     /**
      * @param list<string> $allowedIps
      */
+    #[\NoDiscard('it returns a new instance')]
     public function withAllowedIps(array $allowedIps): self
     {
         return new self($this->message, $this->until, array_values(array_unique($allowedIps)), $this->key);
     }
 
+    #[\NoDiscard('it returns a new instance')]
     public function withKey(?string $key): self
     {
         return new self($this->message, $this->until, $this->allowedIps, $key);
     }
 
+    #[\NoDiscard]
     public function allows(?string $ip): bool
     {
         if (null === $ip || [] === $this->allowedIps) {
@@ -135,6 +140,7 @@ final readonly class MaintenanceSettings implements \JsonSerializable
         return IpUtils::checkIp($ip, $this->allowedIps);
     }
 
+    #[\NoDiscard]
     public function allowsKey(?string $key): bool
     {
         if (null === $this->key || null === $key) {

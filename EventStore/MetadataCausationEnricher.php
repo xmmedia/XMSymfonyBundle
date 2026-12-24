@@ -15,6 +15,7 @@ class MetadataCausationEnricher implements MetadataEnricher
     }
 
     #[\Override]
+    #[\NoDiscard('it returns a new message')]
     public function enrich(Message $message): Message
     {
         if (null === $this->causationProvider->retrieveCausationId()) {

@@ -52,6 +52,7 @@ class AggregateChanged extends DomainEvent
         return $this->metadata['_aggregate_version'];
     }
 
+    #[\NoDiscard('it returns a new instance')]
     public function withVersion(int $version): self
     {
         $self = clone $this;

@@ -21,6 +21,7 @@ class AggregateRootDecorator extends AggregateRoot
     /**
      * @return AggregateChanged[]
      */
+    #[\NoDiscard('the events are removed from the aggregate')]
     public function extractRecordedEvents(AggregateRoot $anAggregateRoot): array
     {
         return $anAggregateRoot->popRecordedEvents();

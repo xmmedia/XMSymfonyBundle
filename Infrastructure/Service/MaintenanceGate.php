@@ -61,6 +61,7 @@ final readonly class MaintenanceGate
      * current request, which the Runtime sends when it's returned instead of the kernel. Null if
      * it can carry on.
      */
+    #[\NoDiscard('the response has to be sent, or maintenance mode is skipped')]
     public static function handleGlobals(string $file): ?Response
     {
         return new self(new MaintenanceMode($file))->handle(Request::createFromGlobals());
@@ -69,6 +70,7 @@ final readonly class MaintenanceGate
     /**
      * @return Response|null null if the request can carry on: it's off, or they're allowed
      */
+    #[\NoDiscard('the response has to be sent, or maintenance mode is skipped')]
     public function handle(Request $request): ?Response
     {
         $settings = $this->maintenanceMode->settings();

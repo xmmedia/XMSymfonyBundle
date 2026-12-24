@@ -15,6 +15,7 @@ class MetadataUserAgentEnricher implements MetadataEnricher
     }
 
     #[\Override]
+    #[\NoDiscard('it returns a new message')]
     public function enrich(Message $message): Message
     {
         $userAgent = $this->requestInfoProvider->userAgent();

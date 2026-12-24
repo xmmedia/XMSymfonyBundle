@@ -14,6 +14,7 @@ class StringUtil
      *
      * @return string|mixed
      */
+    #[\NoDiscard('it returns the result, the value passed in is unchanged')]
     public static function trim($string)
     {
         if (!\is_string($string)) {

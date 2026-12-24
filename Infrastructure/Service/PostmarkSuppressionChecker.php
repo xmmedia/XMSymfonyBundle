@@ -27,6 +27,7 @@ final class PostmarkSuppressionChecker implements EmailSuppressionCheckerInterfa
      * @return EmailSuppressionResult
      */
     #[\Override]
+    #[\NoDiscard('it returns whether the email is suppressed, instead of throwing')]
     public function check(Email $email): array
     {
         $this->createClient();

@@ -189,6 +189,8 @@ The `AggregateRootMaker` (`Maker/AggregateRootMaker.php`) scaffolds a complete C
 
 **Overridden Methods**: Methods that override a parent's or implement an interface's have `#[\Override]` (enforced by PHPStan), in the bundle & the `make:model` templates. PHP makes it a fatal error when there's no parent method, so leave it off methods that only exist in some of the supported versions of a dependency (eg `eraseCredentials()`, which Symfony 8 removed from `UserInterface`).
 
+**Return Values That Must Be Used**: Add `#[\NoDiscard]` (with a short reason, unless it's obvious) to methods where ignoring the result is a bug that looks like working code: a changed copy (`with*()`, `Filters::set()`), a check that returns its answer instead of throwing, or a value that's lost if it isn't kept. Not on getters, finders or named constructors. PHP doesn't inherit it, so put it on both an interface's method & its implementations. It needs PHP 8.5 to do anything (8.4 ignores it), & don't use the `(void)` cast, which is a syntax error in 8.4.
+
 **Null Checks**: Check an object that can be null with `null === $x`, not `!$x`. Keep the falsy check for values that are `false` on failure (eg `fetch()`, `createFromFormat()`).
 
 **Testing**: PHPUnit 13 is used. Tests extend PHPUnit\Framework\TestCase and use Mockery for mocking. Test metadata uses attributes (e.g. `#[DataProvider]`), not doc-comment annotations, and data providers must be static.

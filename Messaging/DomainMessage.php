@@ -114,6 +114,7 @@ abstract class DomainMessage extends BaseDomainMessage implements Message
     }
 
     #[\Override]
+    #[\NoDiscard('it returns a new message')]
     public function withMetadata(array $metadata): BaseMessage
     {
         $message = clone $this;
@@ -129,6 +130,7 @@ abstract class DomainMessage extends BaseDomainMessage implements Message
      * Given value must have a scalar type.
      */
     #[\Override]
+    #[\NoDiscard('it returns a new message')]
     public function withAddedMetadata(string $key, $value): BaseMessage
     {
         Assert::notEmpty($key, 'Invalid key');

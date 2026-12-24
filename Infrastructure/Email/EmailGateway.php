@@ -136,6 +136,7 @@ class EmailGateway extends AbstractEmailGateway implements EmailGatewayInterface
         return EmailGatewayMessageId::fromString($result->getMessageID());
     }
 
+    #[\NoDiscard('it returns the result, the value passed in is unchanged')]
     protected function removeNonWhiteListedAddresses(array $to): array
     {
         foreach ($to as $key => $toEmail) {
@@ -162,6 +163,7 @@ class EmailGateway extends AbstractEmailGateway implements EmailGatewayInterface
         return array_any($this->whitelist, static fn ($pattern): int|false => preg_match($pattern, $to->toString()));
     }
 
+    #[\NoDiscard('it returns the result, the value passed in is unchanged')]
     protected function setGlobalTemplateData(array $data): array
     {
         $default['supportEmail'] = $this->from->email();
