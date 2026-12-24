@@ -36,6 +36,7 @@ use Xm\SymfonyBundle\Security\SessionExpiry;
 class XmSymfonyExtension extends Extension implements PrependExtensionInterface
 {
     public const string PASSWORD_CHECK_LIMITER = 'password_check';
+    public const string LOGGER = 'xm_symfony.logger';
 
     /**
      * Adds the password_check rate limiter to the framework's config.
@@ -69,6 +70,10 @@ class XmSymfonyExtension extends Extension implements PrependExtensionInterface
             new FileLocator(__DIR__.'/../Resources/config'),
         );
         $loader->load('services.yaml');
+
+        // public so the bundle can get it from the container for Assert, which is static
+        $container->setAlias(self::LOGGER, 'logger')
+            ->setPublic(true);
 
         $config = $this->processConfiguration(
             $this->getConfiguration($configs, $container),

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Xm\SymfonyBundle\Tests\DependencyInjection;
 
+use Psr\Log\NullLogger;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Xm\SymfonyBundle\Command\MaintenanceCommand;
 use Xm\SymfonyBundle\DependencyInjection\XmSymfonyExtension;
@@ -113,6 +114,8 @@ class XmSymfonyExtensionTest extends BaseTestCase
             'sentry_scrubber' => ['paths' => $paths, 'query_params' => $queryParams, 'body_keys' => ['code', 'code']],
         ]);
         $container->getDefinition(TokenScrubber::class)->setPublic(true);
+        // the framework's, for the xm_symfony.logger alias
+        $container->register('logger', NullLogger::class);
         $container->compile(true);
 
         $scrubber = $container->get(TokenScrubber::class);

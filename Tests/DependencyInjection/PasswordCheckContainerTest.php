@@ -24,6 +24,7 @@ use Xm\SymfonyBundle\XmSymfonyBundle;
 class PasswordCheckContainerTest extends BaseTestCase
 {
     private string $dir;
+    private Kernel $kernel;
 
     #[\Override]
     protected function setUp(): void
@@ -31,11 +32,13 @@ class PasswordCheckContainerTest extends BaseTestCase
         parent::setUp();
 
         $this->dir = sys_get_temp_dir().'/xm_symfony_password_check_'.bin2hex(random_bytes(4));
+        $this->kernel = $this->kernel();
     }
 
     #[\Override]
     protected function tearDown(): void
     {
+        $this->kernel->shutdown();
         new Filesystem()->remove($this->dir);
 
         parent::tearDown();
@@ -43,18 +46,15 @@ class PasswordCheckContainerTest extends BaseTestCase
 
     public function testTheCheckerGetsTheFrameworksPasswordCheckLimiter(): void
     {
-        $kernel = $this->kernel();
-        $kernel->boot();
+        $this->kernel->boot();
 
-        $container = $kernel->getContainer();
+        $container = $this->kernel->getContainer();
 
         $this->assertInstanceOf(CurrentPasswordChecker::class, $container->get(CurrentPasswordChecker::class));
         $limiter = $container->get('limiter.password_check');
         $this->assertInstanceOf(RateLimiterFactoryInterface::class, $limiter);
         // the framework builds the limiter from the prepended config, so a bad option would throw here
         $this->assertTrue($limiter->create('user')->consume(0)->isAccepted());
-
-        $kernel->shutdown();
     }
 
     private function kernel(): Kernel

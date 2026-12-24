@@ -150,6 +150,8 @@ Without that config nothing changes but a few more lines in the general logs (de
 
 **Metadata Enrichment**: Events are enriched with metadata (IP address, user agent (cut to 500 characters by `RequestInfoProvider`), issuer, causation) via `EventStore/Metadata*Enricher.php` classes.
 
+**Compromised Passwords** (`Util/Assert::compromisedPassword()`): rejects a password in 3 or more haveibeenpwned.com breaches. When the request fails or takes over 3 seconds, the password's allowed. Lines in the response that can't be read are skipped, not a reason to stop: the rest are still checked, so a password found in them is rejected, & it's only allowed if none of them match. Either way, an allowed password that couldn't be fully checked is logged as an error, as it's a skipped security check. `Assert` is static, so `XmSymfonyBundle::boot()` gives it the app's logger (`Assert::setDefaultLogger()`, a closure, so the logger isn't created until it's needed) through the public alias `xm_symfony.logger`, & projects don't have to pass one.
+
 ### Code Generation with `make:model`
 
 The `AggregateRootMaker` (`Maker/AggregateRootMaker.php`) scaffolds a complete CQRS/ES model:

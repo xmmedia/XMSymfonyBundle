@@ -12,6 +12,29 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 class Assert extends \Webmozart\Assert\Assert
 {
+    /** @var (\Closure(): ?LoggerInterface)|null */
+    private static ?\Closure $defaultLogger = null;
+
+    /**
+     * The logger to use when one isn't passed. Set by XmSymfonyBundle, as nothing can be injected into a static class.
+     *
+     * @param \Closure(): ?LoggerInterface $logger only called when there's something to log
+     */
+    public static function setDefaultLogger(\Closure $logger): void
+    {
+        self::$defaultLogger = $logger;
+    }
+
+    /**
+     * Does nothing if another logger's been set since, eg by a kernel booted after the one that's shutting down.
+     */
+    public static function clearDefaultLogger(\Closure $logger): void
+    {
+        if ($logger === self::$defaultLogger) {
+            self::$defaultLogger = null;
+        }
+    }
+
     public static function passwordComplexity(
         string $password,
         array $userData,
@@ -30,7 +53,7 @@ class Assert extends \Webmozart\Assert\Assert
 
     /**
      * Allows the password if haveibeenpwned.com can't be reached or its response is invalid, so an outage there doesn't
-     * stop passwords from being set. Pass a logger to know when that happens.
+     * stop passwords from being set. That's logged as an error, to the app's logger unless one's passed.
      */
     public static function compromisedPassword(
         #[\SensitiveParameter]
@@ -51,7 +74,7 @@ class Assert extends \Webmozart\Assert\Assert
                 'max_duration' => 3,
             ])->getContent();
         } catch (ExceptionInterface $e) {
-            $logger?->error('Unable to check for compromised password, so it was allowed. HTTP error: {error}', [
+            self::logger($logger)?->error('Unable to check for compromised password, so it was allowed. HTTP error: {error}', [
                 // the URL in the message has the start of the password's hash
                 'error' => str_replace($hashPrefix, '*****', $e->getMessage()),
             ]);
@@ -75,8 +98,17 @@ class Assert extends \Webmozart\Assert\Assert
         }
 
         if ($badResponse) {
-            $logger?->error('Unable to fully check for compromised password, so it was allowed. Bad response.');
+            self::logger($logger)?->error('Unable to fully check for compromised password, so it was allowed. Bad response.');
         }
+    }
+
+    private static function logger(?LoggerInterface $logger): ?LoggerInterface
+    {
+        if (null !== $logger || null === self::$defaultLogger) {
+            return $logger;
+        }
+
+        return (self::$defaultLogger)();
     }
 
     public static function url(
