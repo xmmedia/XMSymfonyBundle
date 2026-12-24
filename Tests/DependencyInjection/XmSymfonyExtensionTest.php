@@ -10,6 +10,7 @@ use Xm\SymfonyBundle\Command\MaintenanceCommand;
 use Xm\SymfonyBundle\DependencyInjection\XmSymfonyExtension;
 use Xm\SymfonyBundle\EventListener\ScheduledJobLogListener;
 use Xm\SymfonyBundle\EventListener\WorkerLogListener;
+use Xm\SymfonyBundle\EventStore\EventStoreMessengerPlugin;
 use Xm\SymfonyBundle\EventSubscriber\MaintenanceSubscriber;
 use Xm\SymfonyBundle\EventSubscriber\MaintenanceWorkerSubscriber;
 use Xm\SymfonyBundle\EventSubscriber\SessionExpirySubscriber;
@@ -18,6 +19,7 @@ use Xm\SymfonyBundle\Infrastructure\Sentry\TokenScrubber;
 use Xm\SymfonyBundle\Infrastructure\Service\MaintenanceGate;
 use Xm\SymfonyBundle\Infrastructure\Service\MaintenanceMode;
 use Xm\SymfonyBundle\Infrastructure\Service\MaintenancePage;
+use Xm\SymfonyBundle\Infrastructure\Service\ProjectionRunner;
 use Xm\SymfonyBundle\Infrastructure\Stripe\StripeWebhookIps;
 use Xm\SymfonyBundle\Maker\AggregateRootMaker;
 use Xm\SymfonyBundle\Security\CurrentPasswordChecker;
@@ -133,6 +135,30 @@ class XmSymfonyExtensionTest extends BaseTestCase
         $this->assertTrue($container->getDefinition(WorkerLogListener::class)->isAutoconfigured());
         $this->assertTrue($container->hasDefinition(ScheduledJobLogListener::class));
         $this->assertTrue($container->hasDefinition(ScheduledJobLogHandler::class));
+    }
+
+    public function testEventStoreMessengerPluginPublishesOnTheEventBus(): void
+    {
+        $plugin = $this->load([])->getDefinition(EventStoreMessengerPlugin::class);
+
+        $this->assertTrue($plugin->hasTag('prooph_event_store.plugin'));
+        $this->assertSame('messenger.bus.events', (string) $plugin->getArgument('$eventBus'));
+    }
+
+    public function testProjectionRunnerRegistered(): void
+    {
+        $runner = $this->load([])->getDefinition(ProjectionRunner::class);
+
+        $this->assertTrue($runner->isAutowired());
+        $this->assertSame(
+            [
+                '$projectionsManager'                     => 'prooph_event_store.projection_manager.app',
+                '$projectionManagerForProjectionsLocator' => 'prooph_event_store.projection_manager_for_projections_locator',
+                '$projectionsLocator'                     => 'prooph_event_store.projections_locator',
+                '$projectionReadModelLocator'             => 'prooph_event_store.projection_read_models_locator',
+            ],
+            array_map(strval(...), $runner->getArguments()),
+        );
     }
 
     public function testStripeWebhookIpsRegistered(): void

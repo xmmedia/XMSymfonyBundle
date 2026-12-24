@@ -24,6 +24,13 @@ services:
 
     Xm\SymfonyBundle\Infrastructure\Service\RequestInfoProvider: ~
 
+    Xm\SymfonyBundle\Infrastructure\Service\ProjectionRunner:
+        arguments:
+            $projectionsManager: '@prooph_event_store.projection_manager.app'
+            $projectionManagerForProjectionsLocator: '@prooph_event_store.projection_manager_for_projections_locator'
+            $projectionsLocator: '@prooph_event_store.projections_locator'
+            $projectionReadModelLocator: '@prooph_event_store.projection_read_models_locator'
+
     Xm\SymfonyBundle\Infrastructure\Stripe\StripeWebhookIps: ~
 
     Xm\SymfonyBundle\EventSourcing\Aggregate\AggregateRepository:
@@ -33,6 +40,12 @@ services:
     Xm\SymfonyBundle\EventSourcing\Aggregate\AggregateTranslator: ~
     Xm\SymfonyBundle\EventStore\PersistenceStrategy\StreamStrategy: ~
     Xm\SymfonyBundle\EventStore\PersistenceStrategy\HintedStreamStrategy: ~
+
+    # publishes the recorded events on the event bus, which isn't Messenger's default bus
+    Xm\SymfonyBundle\EventStore\EventStoreMessengerPlugin:
+        arguments:
+            $eventBus: '@messenger.bus.events'
+        tags: [ 'prooph_event_store.plugin' ]
 
     Xm\SymfonyBundle\EventStore\MetadataIssuedByEnricher:
         tags: [ 'prooph_event_store.metadata_enricher' ]
