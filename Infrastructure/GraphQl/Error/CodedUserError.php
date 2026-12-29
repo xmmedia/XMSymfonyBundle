@@ -9,6 +9,8 @@ use Overblog\GraphQLBundle\Error\UserError;
 
 /**
  * A UserError sent with its code in extensions.code (Apollo style), for the frontend to check.
+ * The message is for developers. Text the frontend can show as is comes from userPresentableMessage(), sent in
+ * extensions.userPresentableMessage.
  */
 abstract class CodedUserError extends UserError implements ProvidesExtensions
 {
@@ -19,9 +21,25 @@ abstract class CodedUserError extends UserError implements ProvidesExtensions
 
     abstract public function errorCode(): string;
 
+    /**
+     * Text written for the user, or null when the frontend words the error itself (from the code). Return
+     * $this->getMessage() when the message is written for them.
+     */
+    public function userPresentableMessage(): ?string
+    {
+        return null;
+    }
+
     #[\Override]
     public function getExtensions(): array
     {
-        return ['code' => $this->errorCode()];
+        $extensions = ['code' => $this->errorCode()];
+
+        $userPresentableMessage = $this->userPresentableMessage();
+        if (null !== $userPresentableMessage) {
+            $extensions['userPresentableMessage'] = $userPresentableMessage;
+        }
+
+        return $extensions;
     }
 }
