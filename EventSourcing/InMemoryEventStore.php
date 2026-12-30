@@ -249,7 +249,7 @@ final class InMemoryEventStore implements TransactionalEventStore
      * @throws \Exception
      */
     #[\Override]
-    public function transactional(callable $callable)
+    public function transactional(callable $callable): mixed
     {
         $this->beginTransaction();
 
