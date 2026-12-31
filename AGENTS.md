@@ -78,6 +78,12 @@ so runs wait up to the timeout after it. A projection kept running by another pr
 `-o`) always holds the lock, so the middleware's runs of it throw after their retries (the kept running process still
 projects the events).
 
+**Failed projection runs** (`EventSourcing/MySqlReadModelProjector.php`): `MySqlProjectionManager` wraps Prooph's
+projector (it's final), so this covers the middleware & `app:projection:run`, which doesn't use `run()` on the runner.
+When a run fails before its first events are loaded, Prooph's `run()` fails again in its `finally` (an undefined
+`$loadedEvents`), so it doesn't release the lock & every run waits for it to expire. The wrapper releases it, only if
+it's still the one that run took, & throws the original error.
+
 **No outer transactions around appends**: `MySqlEventStore::appendTo()` throws a `LogicException` if the connection is
 already in a transaction it didn't start. Its write lock (`GET_LOCK`) is released straight after the insert, so in an
 outer transaction a later append could commit a higher `no` first, & a projection would move past the uncommitted
