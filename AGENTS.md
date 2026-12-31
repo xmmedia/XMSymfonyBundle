@@ -84,6 +84,13 @@ outer transaction a later append could commit a higher `no` first, & a projectio
 events & never come back for them. To allow outer transactions, the lock would have to be held until the outer commit
 (eg released from a DBAL middleware's `commit()`/`rollBack()`), not just the guard removed.
 
+**Load errors**: `MySqlEventStore::load()` & `loadReverse()` throw `StreamNotFound` only when the stream's table doesn't
+exist (`42S02`). Any other SQL error is thrown as Prooph's `RuntimeException` with MySQL's message, as the next batches'
+errors already were (`PdoStreamIterator`). Prooph's own store turns every error into `StreamNotFound`, & the aggregate
+repository returns `null` for that, so an error such as MySQL 8's "Out of sort memory" (a large event sorted by a
+query that has to sort, eg without the `HintedStreamStrategy` index hint) looked like the aggregate didn't exist & was
+never logged.
+
 ### Directory Structure
 
 - `Model/` - Value Objects (Email, PhoneNumber, Address, etc.) and base classes (Entity, ValueObject, UuidId)

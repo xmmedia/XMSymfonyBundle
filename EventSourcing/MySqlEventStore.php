@@ -371,9 +371,7 @@ EOT;
             throw new \UnexpectedValueException('Unknown field given in metadata matcher');
         }
 
-        if ('00000' !== $selectStatement->errorCode()) {
-            throw StreamNotFound::with($streamName);
-        }
+        $this->assertLoaded($selectStatement, $streamName);
 
         return new PdoStreamIterator(
             $selectStatement,
@@ -450,9 +448,8 @@ EOT;
             // ignore and check error code
         }
 
-        if ('00000' !== $selectStatement->errorCode()) {
-            throw StreamNotFound::with($streamName);
-        }
+        $this->assertLoaded($selectStatement, $streamName);
+        $this->assertLoaded($countStatement, $streamName);
 
         $counted = (int) $countStatement->fetchColumn();
 
@@ -469,6 +466,23 @@ EOT;
             $count,
             false,
         );
+    }
+
+    /**
+     * Only a missing table means the stream doesn't exist. Any other error (eg MySQL running out of sort memory, or a
+     * lost connection) is thrown as it is, as the repositories take StreamNotFound to mean there's no aggregate.
+     */
+    private function assertLoaded(\PDOStatement $statement, StreamName $streamName): void
+    {
+        if ('00000' === $statement->errorCode()) {
+            return;
+        }
+
+        if ('42S02' === $statement->errorCode()) {
+            throw StreamNotFound::with($streamName);
+        }
+
+        throw RuntimeException::fromStatementErrorInfo($statement->errorInfo());
     }
 
     #[\Override]
